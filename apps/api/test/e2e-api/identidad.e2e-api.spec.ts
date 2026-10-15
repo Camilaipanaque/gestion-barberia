@@ -2,12 +2,16 @@ import { ValidationPipe } from '@nestjs/common';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { DataSource, In } from 'typeorm';
 import { AppModule } from '../../src/app.module';
+import { ClienteEntity } from '../../src/modules/clientes/infrastructure/persistence/cliente.entity';
 
 describe('Identidad REST (system / API E2E)', () => {
   let app: INestApplication;
   let adminToken: string;
   let barberToken: string;
+  const createdClientIds: string[] = [];
+  const runId = Date.now().toString();
 
   beforeAll(async () => {
     const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -38,7 +42,15 @@ describe('Identidad REST (system / API E2E)', () => {
     ).body.accessToken;
   });
 
-  afterAll(async () => app?.close());
+  afterAll(async () => {
+    if (app && createdClientIds.length > 0) {
+      await app
+        .get(DataSource)
+        .getRepository(ClienteEntity)
+        .delete({ id: In(createdClientIds) });
+    }
+    await app?.close();
+  });
 
   it('inicia sesión y devuelve solo datos públicos de la cuenta', async () => {
     const response = await request(app.getHttpServer())
@@ -82,6 +94,60 @@ describe('Identidad REST (system / API E2E)', () => {
         role: 'recepcion',
       })
       .expect(403);
+  });
+
+  it('registra, busca, actualiza y consulta el historial de un cliente por la API', async () => {
+    await request(app.getHttpServer()).get('/api/clientes').expect(401);
+
+    const created = await request(app.getHttpServer())
+      .post('/api/clientes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        nombres: 'Cliente E2E',
+        apellidos: `Prueba ${runId}`,
+        email: `cliente.e2e.${runId}@example.test`,
+        telefono: '+51980000001',
+      })
+      .expect(201);
+    createdClientIds.push(created.body.id);
+    expect(created.body).toMatchObject({
+      nombres: 'Cliente E2E',
+      apellidos: `Prueba ${runId}`,
+      email: `cliente.e2e.${runId}@example.test`,
+      activo: true,
+    });
+
+    const page = await request(app.getHttpServer())
+      .get('/api/clientes')
+      .query({ q: runId, pagina: 1, limite: 10 })
+      .set('Authorization', `Bearer ${barberToken}`)
+      .expect(200);
+    expect(page.body).toMatchObject({ total: 1, pagina: 1, limite: 10 });
+    expect(page.body.items[0].id).toBe(created.body.id);
+
+    const updated = await request(app.getHttpServer())
+      .patch(`/api/clientes/${created.body.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ telefono: null, notas: 'Actualizado desde E2E' })
+      .expect(200);
+    expect(updated.body).toMatchObject({ telefono: null, notas: 'Actualizado desde E2E' });
+
+    const citas = await request(app.getHttpServer())
+      .get(`/api/clientes/${created.body.id}/citas`)
+      .set('Authorization', `Bearer ${barberToken}`)
+      .expect(200);
+    expect(citas.body).toEqual([]);
+
+    await request(app.getHttpServer())
+      .get(`/api/clientes/${created.body.id}/compras`)
+      .set('Authorization', `Bearer ${barberToken}`)
+      .expect(403);
+
+    const compras = await request(app.getHttpServer())
+      .get(`/api/clientes/${created.body.id}/compras`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(compras.body).toEqual([]);
   });
 
   it('permite editar el perfil autenticado y revoca la sesión al cerrar', async () => {

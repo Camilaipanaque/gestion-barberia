@@ -9,13 +9,18 @@ import { UserRole } from '../../src/modules/identidad/domain/user-role';
 import { SessionEntity } from '../../src/modules/identidad/infrastructure/persistence/session.entity';
 import { UserEntity } from '../../src/modules/identidad/infrastructure/persistence/user.entity';
 import { IdentidadModule } from '../../src/modules/identidad/identidad.module';
+import { ClienteEntity } from '../../src/modules/clientes/infrastructure/persistence/cliente.entity';
+import { ClientesModule } from '../../src/modules/clientes/clientes.module';
+import { ClientesService } from '../../src/modules/clientes/application/clientes.service';
+import { TipoDocumento } from '../../src/modules/clientes/domain/tipo-documento';
 
 config({ path: '.env.test.local' });
 
-describe('IdentidadService + MySQL (integration)', () => {
+describe('Identidad y Clientes + MySQL (integration)', () => {
   let container: StartedMySqlContainer | undefined;
   let moduleRef: TestingModule;
   let identidad: IdentidadService;
+  let clientes: ClientesService;
 
   beforeAll(async () => {
     const externalHost = process.env.IDENTIDAD_TEST_DB_HOST;
@@ -55,6 +60,7 @@ describe('IdentidadService + MySQL (integration)', () => {
               JWT_SECRET: 'integration-secret-with-at-least-32-characters',
               JWT_EXPIRES_IN: '1h',
               SEED_DEMO_USERS: 'false',
+              SEED_DEMO_CLIENTS: 'false',
             }),
           ],
         }),
@@ -67,15 +73,17 @@ describe('IdentidadService + MySQL (integration)', () => {
             ? process.env.IDENTIDAD_TEST_DB_PASSWORD!
             : container!.getUserPassword(),
           database,
-          entities: [UserEntity, SessionEntity],
+          entities: [UserEntity, SessionEntity, ClienteEntity],
           synchronize: true,
           dropSchema: true,
         }),
         IdentidadModule,
+        ClientesModule,
       ],
     }).compile();
     await moduleRef.init();
     identidad = moduleRef.get(IdentidadService);
+    clientes = moduleRef.get(ClientesService);
   }, 120_000);
 
   afterAll(async () => {
@@ -126,5 +134,107 @@ describe('IdentidadService + MySQL (integration)', () => {
     await expect(identidad.login(input.email, 'incorrecta')).rejects.toThrow(
       'Correo o contraseña incorrectos.',
     );
+  });
+
+  it('persists, searches, paginates and updates a client in MySQL', async () => {
+    const created = await clientes.crear({
+      nombres: ' Lucía ',
+      apellidos: ' Ramos Integración ',
+      tipoDocumento: TipoDocumento.DNI,
+      numeroDocumento: '70000001',
+      email: ' LUCIA.INTEGRACION@barbers.test ',
+      telefono: '+51987650001',
+    });
+
+    expect(created).toMatchObject({
+      nombres: 'Lucía',
+      apellidos: 'Ramos Integración',
+      tipoDocumento: TipoDocumento.DNI,
+      numeroDocumento: '70000001',
+      email: 'lucia.integracion@barbers.test',
+    });
+
+    const page = await clientes.listar({ q: 'Lucía', pagina: 1, limite: 5 });
+    expect(page).toMatchObject({ total: 1, paginas: 1, pagina: 1, limite: 5 });
+    expect(page.items.map((item) => item.id)).toContain(created.id);
+
+    const updated = await clientes.actualizar(created.id, {
+      telefono: null,
+      notas: 'Cliente frecuente',
+    });
+    expect(updated).toMatchObject({ telefono: null, notas: 'Cliente frecuente' });
+  });
+
+  it('rejects duplicate client documents and requires both document fields', async () => {
+    const input = {
+      nombres: 'Cliente',
+      apellidos: 'Duplicado',
+      tipoDocumento: TipoDocumento.DNI,
+      numeroDocumento: '70000002',
+    };
+    await clientes.crear(input);
+    await expect(clientes.crear(input)).rejects.toThrow('Ya existe un cliente con ese documento.');
+    await expect(
+      clientes.crear({ nombres: 'Sin', apellidos: 'Documento', numeroDocumento: '70000003' }),
+    ).rejects.toThrow('El tipo y número de documento deben enviarse juntos.');
+  });
+
+  it('reads appointment and purchase histories from their MySQL tables', async () => {
+    const client = await clientes.crear({ nombres: 'Historial', apellidos: 'Pendiente' });
+    const dataSource = moduleRef.get(DataSource);
+    await dataSource.query(`CREATE TABLE appointments (
+      id CHAR(36) NOT NULL PRIMARY KEY,
+      client_id CHAR(36) NOT NULL,
+      starts_at DATETIME NOT NULL,
+      status VARCHAR(20) NOT NULL,
+      service_name VARCHAR(100) NOT NULL,
+      barber_name VARCHAR(100) NOT NULL,
+      price DECIMAL(10,2) NOT NULL
+    ) ENGINE=InnoDB`);
+    await dataSource.query(`CREATE TABLE sales (
+      id CHAR(36) NOT NULL PRIMARY KEY,
+      client_id CHAR(36) NOT NULL,
+      created_at DATETIME NOT NULL,
+      total DECIMAL(10,2) NOT NULL,
+      status VARCHAR(20) NOT NULL,
+      payment_method VARCHAR(30) NOT NULL
+    ) ENGINE=InnoDB`);
+    await dataSource.query(
+      `INSERT INTO appointments
+       (id, client_id, starts_at, status, service_name, barber_name, price)
+       VALUES
+       (?, ?, '2026-05-01 10:00:00', 'completed', 'Corte clásico', 'Diego Demo', 35.00),
+       (?, ?, '2026-05-02 11:00:00', 'confirmed', 'Barba', 'Diego Demo', 20.00)`,
+      [
+        '00000000-0000-4000-8000-000000000011',
+        client.id,
+        '00000000-0000-4000-8000-000000000012',
+        client.id,
+      ],
+    );
+    await dataSource.query(
+      `INSERT INTO sales (id, client_id, created_at, total, status, payment_method)
+       VALUES (?, ?, '2026-05-02 12:00:00', 55.00, 'paid', 'efectivo')`,
+      ['00000000-0000-4000-8000-000000000021', client.id],
+    );
+
+    const appointments = await clientes.historialCitas(client.id);
+    expect(appointments).toHaveLength(2);
+    expect(appointments[0]).toMatchObject({
+      id: '00000000-0000-4000-8000-000000000012',
+      estado: 'confirmed',
+      servicio: 'Barba',
+      barbero: 'Diego Demo',
+    });
+    expect(String(appointments[0].precio)).toBe('20.00');
+
+    const purchases = await clientes.historialCompras(client.id);
+    expect(purchases).toHaveLength(1);
+    expect(purchases[0]).toMatchObject({
+      id: '00000000-0000-4000-8000-000000000021',
+      estado: 'paid',
+      metodoPago: 'efectivo',
+    });
+    expect(String(purchases[0].total)).toBe('55.00');
   });
 });

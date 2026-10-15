@@ -185,4 +185,72 @@ Este orden es una guía de dependencias, no una obligación para desarrollar tod
 
 ## 9. Estado actual del repositorio
 
-Las carpetas y varios contratos iniciales ya están creados, pero varios archivos son marcadores (`.gitkeep` o `export {}`). La estructura documentada es el destino de organización; no implica que los módulos, la generación de cliente, las migraciones o todos los scripts estén implementados todavía. Para conocer decisiones confirmadas, consultar los ADR; para alcance y requisitos, consultar [SRS/SAD](srs-sad.md).
+Identidad y Clientes ya tienen implementación en API y migraciones; Agenda, Ventas, Inventario, Fidelización y Reportes conservan marcadores de scaffolding para su desarrollo posterior. La aplicación web está configurada con React/Vite y sus funcionalidades de negocio aún son scaffolding. La documentación diferencia expresamente código disponible de estructura prevista. Para decisiones confirmadas, consultar los ADR; para alcance y requisitos, consultar [SRS/SAD](srs-sad.md).
+
+## 10. Adaptación del árbol Laravel de referencia al stack actual
+
+El árbol `app/Http`, `Models`, `Services`, `Repositories`, `resources/views` y `routes` sirve como mapa funcional. No se copia literalmente porque este repositorio usa NestJS, TypeORM, React y Vite. Se conserva la separación de responsabilidades y cada elemento se ubica en la convención de su framework:
+
+| Elemento del árbol de referencia | Equivalente en este repositorio | Criterio |
+| --- | --- | --- |
+| `app/Http/Controllers/*Controller.php` | `apps/api/src/modules/<modulo>/interface/http/*.controller.ts` | Cada controller Nest define su prefijo con `@Controller()` y sus operaciones con decoradores HTTP. |
+| `app/Http/Requests/*Request.php` | `apps/api/src/modules/<modulo>/interface/http/dto/*.dto.ts` | DTOs con `class-validator`; `ValidationPipe` rechaza propiedades no declaradas. |
+| `app/Http/Middleware/CheckRole.php` | `modules/identidad/interface/http/auth.guard.ts`, `roles.guard.ts` y `@Roles()` | Guards autentican la sesión y autorizan roles por ruta. |
+| `app/Models/*.php` | `domain/` para conceptos/reglas y `infrastructure/persistence/*.entity.ts` para TypeORM | La entidad de persistencia no reemplaza al modelo de dominio cuando existan reglas propias. |
+| `app/Services/*.php` | `apps/api/src/modules/<modulo>/application/*.service.ts` | Coordina casos de uso. Las reglas específicas pertenecen a `domain/`. |
+| `app/Repositories/*Repository.php` | `infrastructure/persistence/` | Ubicar aquí adaptadores y repositorios del módulo dueño de los datos; no compartir repositorios ORM entre módulos. |
+| `app/Policies/*Policy.php` | `domain/policies/` para reglas de negocio; guards y policies de aplicación para autorización HTTP | Una regla de negocio no debe depender del transporte HTTP. |
+| `bootstrap/app.php` | `apps/api/src/main.ts` y `apps/api/src/app.module.ts` | `main.ts` configura el servidor; `AppModule` ensambla dependencias y módulos. |
+| `config/*.php` | `apps/api/src/platform/config/` y variables documentadas en `.env.example` | No versionar `.env` ni credenciales locales. |
+| `database/migrations/*.php` | `apps/api/migrations/*.ts` | Cambios de esquema versionados con TypeORM; `synchronize` permanece desactivado. |
+| `database/seeders` y `factories` | Seeds de desarrollo controlados por configuración y fixtures/factories bajo `apps/api/test/` | Datos ficticios optativos; nunca deben insertarse automáticamente en producción. |
+| `resources/views/**/*.blade.php` | `apps/web/src/features/<funcionalidad>/pages/*.tsx` y componentes React | La web se organiza por funcionalidad; no se crea una capa Blade paralela. |
+| `resources/css`, `resources/js` | CSS/TS de `apps/web/src/features/` y recursos compartidos de `apps/web/src/shared/` | Mantener juntos presentación, interacción y consumo de API de cada funcionalidad. |
+| `public/images/*` | `apps/web/public/` | Recursos estáticos públicos servidos por Vite. |
+| `routes/api.php` y `routes/web.php` | Decoradores de `*.controller.ts` en el API y router React en `apps/web/src/app/` | Las rutas API y de navegación pertenecen a sus aplicaciones respectivas. |
+| `tests/Unit` | `*.spec.ts` junto al módulo o `apps/api/test/unit/` | Prueba aislada de reglas y casos de uso. |
+| `tests/Feature` | `apps/api/test/integration/` y `apps/api/test/e2e-api/` | Integra persistencia, guards, validación y rutas HTTP. |
+| `docs/*` | `docs/` | Requisitos, arquitectura, contrato OpenAPI, guías y decisiones. |
+
+### Estructura concreta del monorepo
+
+```text
+gestion_barberia/
+├── apps/
+│   ├── api/
+│   │   ├── src/
+│   │   │   ├── main.ts                 # Bootstrap HTTP equivalente a bootstrap/app.php
+│   │   │   ├── app.module.ts           # Composición del backend
+│   │   │   ├── modules/
+│   │   │   │   ├── identidad/          # Login, usuarios, sesión y autorización
+│   │   │   │   │   ├── application/    # Servicios/casos de uso
+│   │   │   │   │   ├── domain/         # Roles y reglas de identidad
+│   │   │   │   │   ├── infrastructure/persistence/ # UserEntity y SessionEntity
+│   │   │   │   │   └── interface/http/ # Controller, guards y DTOs
+│   │   │   │   ├── clientes/           # RF-006 a RF-010
+│   │   │   │   │   ├── application/    # ClientesService
+│   │   │   │   │   ├── domain/         # Tipos de documento
+│   │   │   │   │   ├── infrastructure/persistence/ # ClienteEntity
+│   │   │   │   │   └── interface/http/ # ClientesController y DTOs
+│   │   │   │   ├── agenda/             # Espacio del módulo de citas
+│   │   │   │   ├── ventas/             # Espacio del módulo POS e historial de compras
+│   │   │   │   ├── inventario/
+│   │   │   │   ├── fidelizacion/
+│   │   │   │   └── reportes/
+│   │   │   ├── platform/               # Configuración e infraestructura técnica
+│   │   │   └── shared-kernel/          # Value objects y contratos compartidos
+│   │   ├── migrations/                 # Equivalente a database/migrations
+│   │   └── test/                       # Unit, integration y E2E API
+│   └── web/
+│       └── src/
+│           ├── app/                    # Router y composición de interfaz
+│           ├── features/               # auth, clientes, agenda, pos, etc.
+│           └── shared/                 # API client, UI y hooks compartidos
+├── e2e/                                # Flujos completos de navegador
+├── infrastructure/                     # Docker, CI y runbooks
+└── docs/                               # Documentación funcional y técnica
+```
+
+### Regla para incorporar los siguientes módulos
+
+Cada área nueva debe permanecer vertical y autónoma: por ejemplo, agenda lleva sus controllers, DTOs, casos de uso, entidades/migraciones y vistas React en `modules/agenda` y `features/agenda`. Las rutas de cita y profesional no se agregan a un controller global. Ventas define sus propias entidades y enlaza el historial del cliente con el contrato descrito en [Módulo 2](modulo-clientes.md). En el stack actual, la separación por módulo reemplaza la agrupación global de Laravel por `Controllers/`, `Models/` y `Services/` sin perder esas responsabilidades.
