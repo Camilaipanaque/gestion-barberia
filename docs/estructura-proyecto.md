@@ -87,7 +87,7 @@ La dirección de dependencia es: `interface → application → domain`; `infras
 
 | Módulo         | Es responsable de                                          | Operaciones típicas                                                           |
 | -------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `agenda`       | Catálogo de servicios, profesionales, horarios, disponibilidad y citas | Administrar servicios; consultar disponibilidad, reservar, reagendar y cancelar |
+| `agenda`       | Catálogo de servicios, profesionales, horarios, disponibilidad y citas | Administrar servicios y profesionales; definir horarios, bloqueos y disponibilidad |
 | `clientes`     | Datos de contacto y perfil del cliente                     | Registrar, buscar, actualizar y consultar los historiales de citas y compras  |
 | `ventas`       | Ventas, líneas, pagos, totales y anulaciones               | Abrir venta, cobrar, registrar método de pago y anular con motivo             |
 | `inventario`   | Productos, existencias y movimientos                       | Registrar entrada/salida/ajuste y avisar stock mínimo                         |
@@ -185,7 +185,7 @@ Este orden es una guía de dependencias, no una obligación para desarrollar tod
 
 ## 9. Estado actual del repositorio
 
-Identidad, Clientes y el Catálogo de Servicios ya tienen implementación en API y migraciones. Profesionales, horarios, citas, Ventas, Inventario, Fidelización y Reportes conservan marcadores de scaffolding para su desarrollo posterior. La aplicación web está configurada con React/Vite y sus funcionalidades de negocio aún son scaffolding. La documentación diferencia expresamente código disponible de estructura prevista. Para decisiones confirmadas, consultar los ADR; para alcance y requisitos, consultar [SRS/SAD](srs-sad.md).
+Identidad, Clientes, Catálogo de Servicios y Profesionales/Horarios ya tienen implementación en API y migraciones. La gestión de citas, Ventas, Inventario, Fidelización y Reportes conserva marcadores de scaffolding para su desarrollo posterior. La aplicación web está configurada con React/Vite y sus funcionalidades de negocio aún son scaffolding. La documentación diferencia expresamente código disponible de estructura prevista. Para decisiones confirmadas, consultar los ADR; para alcance y requisitos, consultar [SRS/SAD](srs-sad.md).
 
 ## 10. Adaptación del árbol Laravel de referencia al stack actual
 

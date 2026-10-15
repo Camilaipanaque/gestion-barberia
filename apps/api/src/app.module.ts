@@ -8,6 +8,9 @@ import { ClientesModule } from './modules/clientes/clientes.module';
 import { ClienteEntity } from './modules/clientes/infrastructure/persistence/cliente.entity';
 import { AgendaModule } from './modules/agenda/agenda.module';
 import { ServicioEntity } from './modules/agenda/infrastructure/persistence/servicio.entity';
+import { ProfesionalEntity } from './modules/agenda/infrastructure/persistence/profesional.entity';
+import { HorarioProfesionalEntity } from './modules/agenda/infrastructure/persistence/horario-profesional.entity';
+import { BloqueoProfesionalEntity } from './modules/agenda/infrastructure/persistence/bloqueo-profesional.entity';
 
 @Module({
   imports: [
@@ -19,7 +22,15 @@ import { ServicioEntity } from './modules/agenda/infrastructure/persistence/serv
       username: process.env.DB_USER ?? 'barbers',
       password: process.env.DB_PASSWORD ?? 'barbers',
       database: process.env.DB_NAME ?? 'barbers_camila',
-      entities: [UserEntity, SessionEntity, ClienteEntity, ServicioEntity],
+      entities: [
+        UserEntity,
+        SessionEntity,
+        ClienteEntity,
+        ServicioEntity,
+        ProfesionalEntity,
+        HorarioProfesionalEntity,
+        BloqueoProfesionalEntity,
+      ],
       synchronize: false,
     }),
     IdentidadModule,
