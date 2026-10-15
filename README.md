@@ -87,6 +87,7 @@ docker compose -f infrastructure/docker/docker-compose.yml up -d mysql
 
 - [Estructura detallada del proyecto](docs/estructura-proyecto.md)
 - [Módulo 1: usuarios y seguridad](docs/modulo-usuarios-seguridad.md)
+- [Módulo 3: catálogo de servicios](docs/modulo-servicios.md)
 - [Plan de pruebas del módulo de identidad](docs/testing/identidad-plan.md)
 - [SRS y SAD](docs/srs-sad.md)
 - [OpenAPI](docs/openapi.yaml)

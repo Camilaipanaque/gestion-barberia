@@ -6,6 +6,8 @@ import { UserEntity } from './modules/identidad/infrastructure/persistence/user.
 import { SessionEntity } from './modules/identidad/infrastructure/persistence/session.entity';
 import { ClientesModule } from './modules/clientes/clientes.module';
 import { ClienteEntity } from './modules/clientes/infrastructure/persistence/cliente.entity';
+import { AgendaModule } from './modules/agenda/agenda.module';
+import { ServicioEntity } from './modules/agenda/infrastructure/persistence/servicio.entity';
 
 @Module({
   imports: [
@@ -17,11 +19,12 @@ import { ClienteEntity } from './modules/clientes/infrastructure/persistence/cli
       username: process.env.DB_USER ?? 'barbers',
       password: process.env.DB_PASSWORD ?? 'barbers',
       database: process.env.DB_NAME ?? 'barbers_camila',
-      entities: [UserEntity, SessionEntity, ClienteEntity],
+      entities: [UserEntity, SessionEntity, ClienteEntity, ServicioEntity],
       synchronize: false,
     }),
     IdentidadModule,
     ClientesModule,
+    AgendaModule,
   ],
 })
 export class AppModule {}

@@ -178,6 +178,73 @@ paths:
         '403': { description: Rol sin permiso }
         '404': { description: Cliente inexistente o inactivo }
 
+  /servicios:
+    post:
+      tags: [agenda]
+      summary: Registrar un servicio
+      description: Solo administración y recepción pueden administrar el catálogo.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CrearServicioInput' }
+      responses:
+        '201': { description: Servicio registrado }
+        '400': { description: Datos inválidos }
+        '401': { description: No autenticado }
+        '403': { description: Rol sin permiso }
+        '409': { description: Ya existe un servicio con ese nombre }
+    get:
+      tags: [agenda]
+      summary: Consultar catálogo de servicios
+      description: Todos los roles autenticados ven servicios activos; administración y recepción pueden incluir inactivos.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 120 } }
+        - { in: query, name: categoria, schema: { $ref: '#/components/schemas/CategoriaServicio' } }
+        - { in: query, name: activo, schema: { type: boolean } }
+        - { in: query, name: incluirInactivos, schema: { type: boolean, default: false } }
+        - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
+        - {
+            in: query,
+            name: limite,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 20 },
+          }
+      responses:
+        '200': { description: Página de servicios según búsqueda, categoría y estado }
+        '401': { description: No autenticado }
+  /servicios/{id}:
+    get:
+      tags: [agenda]
+      summary: Consultar un servicio
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Servicio consultado }
+        '401': { description: No autenticado }
+        '404': { description: Servicio no disponible }
+    patch:
+      tags: [agenda]
+      summary: Actualizar datos, precio, categoría o estado de un servicio
+      description: Solo administración y recepción. Enviar activo=false para desactivar y activo=true para reactivar.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActualizarServicioInput' }
+      responses:
+        '200': { description: Servicio actualizado }
+        '400': { description: Datos inválidos o cuerpo vacío }
+        '401': { description: No autenticado }
+        '403': { description: Rol sin permiso }
+        '404': { description: Servicio inexistente }
+        '409': { description: Ya existe un servicio con ese nombre }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -251,3 +318,25 @@ components:
         email: { type: [string, 'null'], format: email, maxLength: 190 }
         fechaNacimiento: { type: [string, 'null'], format: date }
         notas: { type: [string, 'null'], maxLength: 2000 }
+    CategoriaServicio:
+      type: string
+      enum: [corte, barba, coloracion, tratamiento, paquete, otro]
+    CrearServicioInput:
+      type: object
+      required: [nombre, precio, duracionMinutos, categoria]
+      properties:
+        nombre: { type: string, minLength: 2, maxLength: 100 }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
+        precio: { type: number, minimum: 0.01, maximum: 99999999.99, multipleOf: 0.01 }
+        duracionMinutos: { type: integer, minimum: 5, maximum: 480 }
+        categoria: { $ref: '#/components/schemas/CategoriaServicio' }
+    ActualizarServicioInput:
+      type: object
+      description: Enviar al menos un campo. descripcion admite null para limpiarla.
+      properties:
+        nombre: { type: string, minLength: 2, maxLength: 100 }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
+        precio: { type: number, minimum: 0.01, maximum: 99999999.99, multipleOf: 0.01 }
+        duracionMinutos: { type: integer, minimum: 5, maximum: 480 }
+        categoria: { $ref: '#/components/schemas/CategoriaServicio' }
+        activo: { type: boolean }
