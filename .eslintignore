@@ -1,0 +1,8 @@
+node_modules
+dist
+build
+.turbo
+coverage
+playwright-report
+test-results
+apps/web/src/shared/api-client

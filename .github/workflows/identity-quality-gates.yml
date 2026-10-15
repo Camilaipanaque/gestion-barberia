@@ -1,0 +1,114 @@
+name: Identity quality gates
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      uat_evidence:
+        description: URL a checklist/evidencia aprobada por el Product Owner
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identity-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Unit + coverage threshold
+        run: pnpm --filter @barbers/api test:cov
+
+  integration:
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: MySQL integration with Testcontainers
+        run: pnpm --filter @barbers/api test:integration
+
+  system:
+    needs: integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: barbers_camila
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migrate ephemeral database
+        run: pnpm --filter @barbers/api migration:run
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: root
+          DB_PASSWORD: root
+          DB_NAME: barbers_camila
+      - name: System/API E2E
+        run: pnpm --filter @barbers/api test:system
+        env:
+          NODE_ENV: test
+          API_PREFIX: api
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: root
+          DB_PASSWORD: root
+          DB_NAME: barbers_camila
+          JWT_SECRET: ci-only-secret-with-at-least-32-characters
+          JWT_EXPIRES_IN: 1h
+          SEED_DEMO_USERS: 'true'
+
+  uat:
+    needs: system
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: identity-uat
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require linked Product Owner evidence
+        env:
+          UAT_EVIDENCE: ${{ inputs.uat_evidence }}
+        run: |
+          test -n "$UAT_EVIDENCE"
+          echo "PO evidence supplied for docs/uat/usuarios-seguridad-checklist.md"

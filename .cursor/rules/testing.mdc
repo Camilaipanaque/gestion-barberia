@@ -1,0 +1,17 @@
+---
+description: Reglas de pruebas para el módulo de identidad y seguridad
+globs: apps/api/src/modules/identidad/**, apps/api/test/**, e2e/uat/**
+alwaysApply: false
+---
+
+# Reglas de testing para identidad
+
+- Mantén trazabilidad a RF-001…RF-005 y al contrato `docs/openapi.yaml`.
+- Usa Jest/ts-jest para la API; mocks solo en unit tests. Los tests de integración deben usar MySQL efímero con `@testcontainers/mysql`.
+- No dependas de las credenciales demo en unit/integration. Las credenciales demo son solo para system/UAT local y CI aislado.
+- No imprimas tokens, passwords, hashes ni `.env` en logs, snapshots o artefactos.
+- En pruebas de acceso, cubre éxito, credenciales inválidas, cuenta inactiva, sesión vencida/revocada, rol permitido/denegado y DTO desconocido.
+- Limpia recursos en `afterAll`; no modifiques usuarios reales/demo de forma persistente.
+- Evita esperas temporizadas, orden de ejecución dependiente, llamadas a servicios externos y datos compartidos entre suites.
+- Si cambia una ruta, un rol o un campo del perfil, actualiza la matriz de trazabilidad, OpenAPI, tests y UAT en el mismo cambio.
+- Ejecuta los scripts apropiados con `pnpm --filter @barbers/api test:unit`, `test:integration` y `test:system`; no declares cobertura que no haya sido ejecutada.

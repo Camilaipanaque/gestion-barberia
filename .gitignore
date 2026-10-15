@@ -1,0 +1,37 @@
+# Dependencias
+node_modules/
+
+# Builds
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# Cobertura
+coverage/
+
+# Entorno
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+logs/
+
+# Editor / SO
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Tests
+playwright-report/
+test-results/
+blob-report/
+
+# Datos locales (Docker)
+infrastructure/docker/data/

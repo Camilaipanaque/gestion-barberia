@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "outDir": "./dist",
+    "baseUrl": "./",
+    "paths": {
+      "@shared-kernel/*": ["src/shared-kernel/*"],
+      "@platform/*": ["src/platform/*"],
+      "@modules/*": ["src/modules/*"]
+    }
+  },
+  "include": ["src", "test", "migrations"],
+  "exclude": ["node_modules", "dist"]
+}
