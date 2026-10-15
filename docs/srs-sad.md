@@ -22,6 +22,7 @@ reportes de gestión e identidad/auditoría.
 - RF-AG-02: Profesionales con horarios de atención por día (`RangoHorario`).
 - RF-AG-03: Crear/consultar/reagendar/cancelar citas evitando solapamientos.
 - RF-AG-04: Reserva pública con validación de disponibilidad en tiempo real.
+- RF-AG-05: Confirmar y finalizar citas, y consultar agenda por fecha, cliente o profesional.
 
 ### 3.2 Clientes
 - RF-CL-01: Ficha de cliente (contacto, historial de citas y compras).

@@ -22,7 +22,7 @@ El módulo vive en `apps/api/src/modules/clientes` y usa la sesión del Módulo 
 
 ## Contrato de historial con los módulos de agenda y ventas
 
-El historial de citas lee `appointments` con `id`, `client_id`, `starts_at`, `status`, `service_name`, `barber_name` y `price`. El historial de compras lee `sales` con `id`, `client_id`, `created_at`, `total`, `status` y `payment_method`. Los importes se conservan como decimales MySQL. Las rutas devuelven una lista vacía mientras la tabla del módulo correspondiente aún no exista; cuando existe, solo consultan filas asociadas al UUID solicitado. Las migraciones de Agenda y Ventas deben mantener estos nombres/campos o ajustar explícitamente los adaptadores de historial.
+El historial de citas lee `appointments` con `id`, `client_id`, `starts_at`, `status`, `service_name`, `barber_name` y `price`; la migración del Módulo 5 crea esos campos y añade snapshots del precio y duración. El historial de compras lee `sales` con `id`, `client_id`, `created_at`, `total`, `status` y `payment_method`. Los importes se conservan como decimales MySQL. El endpoint devuelve una lista vacía si la tabla de un módulo aún no existe y, cuando existe, solo consulta filas asociadas al UUID solicitado.
 
 ## Ejemplos ficticios
 

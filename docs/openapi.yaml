@@ -346,7 +346,7 @@ paths:
     get:
       tags: [agenda]
       summary: Consultar intervalos o turnos disponibles en una fecha
-      description: Si se envía servicioId, devuelve turnos consecutivos de la duración del servicio. Las citas se descontarán al implementar reservas.
+      description: Si se envía servicioId, devuelve turnos consecutivos de la duración del servicio después de descontar bloqueos y citas no canceladas.
       security: [{ bearerAuth: [] }]
       parameters:
         - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
@@ -356,6 +356,109 @@ paths:
         '200': { description: Disponibilidad según horario, bloqueos y servicio asignado }
         '400': { description: Servicio no asignado al profesional }
         '404': { description: Profesional o servicio inexistente }
+
+  /citas:
+    post:
+      tags: [agenda]
+      summary: Registrar una cita pendiente
+      description: Solo administración y recepción. El servicio debe estar asignado al profesional y el intervalo disponible.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CrearCitaInput' }
+      responses:
+        '201': { description: Cita registrada }
+        '400': { description: Fecha inválida, fuera de horario o servicio no asignado }
+        '401': { description: No autenticado }
+        '403': { description: Rol sin permiso }
+        '404': { description: Cliente, profesional o servicio no disponible }
+        '409': { description: El profesional ya tiene una cita o un bloqueo en ese horario }
+    get:
+      tags: [agenda]
+      summary: Consultar citas por fecha, cliente, profesional o estado
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: fecha, schema: { type: string, format: date } }
+        - { in: query, name: clienteId, schema: { type: string, format: uuid } }
+        - { in: query, name: profesionalId, schema: { type: string, format: uuid } }
+        - { in: query, name: estado, schema: { $ref: '#/components/schemas/EstadoCita' } }
+        - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: Página de citas; barberos solo consultan su propia agenda }
+        '401': { description: No autenticado }
+  /citas/{id}:
+    get:
+      tags: [agenda]
+      summary: Consultar detalle de una cita
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Cita consultada }
+        '403': { description: Barbero sin asignación a esta cita }
+        '404': { description: Cita inexistente }
+  /citas/{id}/reprogramar:
+    patch:
+      tags: [agenda]
+      summary: Reprogramar una cita pendiente o confirmada
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReprogramarCitaInput' }
+      responses:
+        '200': { description: Cita reprogramada }
+        '400': { description: Hora no disponible o nueva fecha en el pasado }
+        '403': { description: Rol sin permiso }
+        '404': { description: Cita inexistente }
+        '409': { description: Cita en estado terminal o conflicto de horario }
+  /citas/{id}/confirmar:
+    patch:
+      tags: [agenda]
+      summary: Confirmar una cita pendiente
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Cita confirmada }
+        '403': { description: Rol sin permiso }
+        '404': { description: Cita inexistente }
+        '409': { description: Estado no permite confirmar }
+  /citas/{id}/cancelar:
+    patch:
+      tags: [agenda]
+      summary: Cancelar una cita pendiente o confirmada
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelarCitaInput' }
+      responses:
+        '200': { description: Cita cancelada y horario liberado }
+        '403': { description: Rol sin permiso }
+        '404': { description: Cita inexistente }
+        '409': { description: Estado no permite cancelar }
+  /citas/{id}/finalizar:
+    patch:
+      tags: [agenda]
+      summary: Registrar la finalización de una atención
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Atención marcada como finalizada }
+        '403': { description: Barbero sin asignación a esta cita }
+        '404': { description: Cita inexistente }
+        '409': { description: Solo citas confirmadas pueden finalizarse }
 
 components:
   securitySchemes:
@@ -496,4 +599,25 @@ components:
       properties:
         inicio: { type: string, format: date-time, description: ISO 8601 con zona horaria }
         fin: { type: string, format: date-time, description: ISO 8601 con zona horaria }
+        motivo: { type: [string, 'null'], maxLength: 250 }
+    EstadoCita:
+      type: string
+      enum: [pendiente, confirmada, cancelada, finalizada]
+    CrearCitaInput:
+      type: object
+      required: [clienteId, profesionalId, servicioId, fechaHora]
+      properties:
+        clienteId: { type: string, format: uuid }
+        profesionalId: { type: string, format: uuid }
+        servicioId: { type: string, format: uuid }
+        fechaHora: { type: string, format: date-time, description: ISO 8601 con zona horaria }
+        notas: { type: [string, 'null'], maxLength: 1000 }
+    ReprogramarCitaInput:
+      type: object
+      required: [fechaHora]
+      properties:
+        fechaHora: { type: string, format: date-time, description: ISO 8601 con zona horaria }
+    CancelarCitaInput:
+      type: object
+      properties:
         motivo: { type: [string, 'null'], maxLength: 250 }

@@ -5,10 +5,16 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { config } from 'dotenv';
 import { DataSource } from 'typeorm';
 import { AgendaModule } from '../../src/modules/agenda/agenda.module';
+import { CitasService } from '../../src/modules/agenda/application/citas.service';
 import { ProfesionalesService } from '../../src/modules/agenda/application/profesionales.service';
 import { ServiciosService } from '../../src/modules/agenda/application/servicios.service';
 import { CategoriaServicio } from '../../src/modules/agenda/domain/categoria-servicio';
+import { EstadoCita } from '../../src/modules/agenda/domain/estado-cita';
 import { BloqueoProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/bloqueo-profesional.entity';
+import { CitaEntity } from '../../src/modules/agenda/infrastructure/persistence/cita.entity';
+import { ClienteEntity } from '../../src/modules/clientes/infrastructure/persistence/cliente.entity';
+import { ClientesModule } from '../../src/modules/clientes/clientes.module';
+import { ClientesService } from '../../src/modules/clientes/application/clientes.service';
 import { HorarioProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/horario-profesional.entity';
 import { ProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/profesional.entity';
 import { ServicioEntity } from '../../src/modules/agenda/infrastructure/persistence/servicio.entity';
@@ -26,6 +32,8 @@ describe('Profesionales + MySQL (integration)', () => {
   let identidad: IdentidadService;
   let profesionales: ProfesionalesService;
   let servicios: ServiciosService;
+  let citas: CitasService;
+  let clientes: ClientesService;
   let userId: string;
   let profesionalId: string;
   let servicioId: string;
@@ -63,11 +71,12 @@ describe('Profesionales + MySQL (integration)', () => {
           username: externalHost ? process.env.IDENTIDAD_TEST_DB_USER! : container!.getUsername(),
           password: externalHost ? process.env.IDENTIDAD_TEST_DB_PASSWORD! : container!.getUserPassword(),
           database,
-          entities: [UserEntity, SessionEntity, ServicioEntity, ProfesionalEntity, HorarioProfesionalEntity, BloqueoProfesionalEntity],
+          entities: [UserEntity, SessionEntity, ClienteEntity, ServicioEntity, ProfesionalEntity, HorarioProfesionalEntity, BloqueoProfesionalEntity, CitaEntity],
           synchronize: true,
           dropSchema: true,
         }),
         IdentidadModule,
+        ClientesModule,
         AgendaModule,
       ],
     }).compile();
@@ -75,6 +84,8 @@ describe('Profesionales + MySQL (integration)', () => {
     identidad = moduleRef.get(IdentidadService);
     profesionales = moduleRef.get(ProfesionalesService);
     servicios = moduleRef.get(ServiciosService);
+    citas = moduleRef.get(CitasService);
+    clientes = moduleRef.get(ClientesService);
   }, 120_000);
 
   afterAll(async () => {
@@ -146,5 +157,50 @@ describe('Profesionales + MySQL (integration)', () => {
       relations: { servicios: true },
     });
     expect(persisted?.servicios.map((item) => item.id)).toContain(servicioId);
+
+    const cliente = await clientes.crear({ nombres: 'Ana', apellidos: `Cita ${runId}` });
+    const cita = await citas.crear({
+      clienteId: cliente.id,
+      profesionalId,
+      servicioId,
+      fechaHora: `${fecha}T09:00:00-05:00`,
+      notas: 'Primera cita de integración',
+    });
+    expect(cita).toMatchObject({
+      estado: EstadoCita.PENDING,
+      precio: '30.00',
+      duracionMinutos: 30,
+      nombreServicio: `Corte Integration ${runId}`,
+    });
+
+    await expect(citas.crear({
+      clienteId: cliente.id,
+      profesionalId,
+      servicioId,
+      fechaHora: `${fecha}T09:00:00-05:00`,
+    })).rejects.toThrow('Ya existe una cita que se superpone con ese horario.');
+
+    await citas.reprogramar(cita.id, { fechaHora: `${fecha}T11:30:00-05:00` });
+    await citas.confirmar(cita.id);
+    const login = await identidad.login(user.email, 'IntegrationPassword2026!');
+    const identity = await identidad.authenticate(login.accessToken);
+    const finalizada = await citas.finalizar(cita.id, identity);
+    expect(finalizada.estado).toBe(EstadoCita.COMPLETED);
+
+    const segunda = await citas.crear({
+      clienteId: cliente.id,
+      profesionalId,
+      servicioId,
+      fechaHora: `${fecha}T09:00:00-05:00`,
+    });
+    const cancelada = await citas.cancelar(segunda.id, { motivo: 'Cancelación de integración' });
+    expect(cancelada.estado).toBe(EstadoCita.CANCELLED);
+    expect(cancelada.motivoCancelacion).toBe('Cancelación de integración');
+
+    const historial = await clientes.historialCitas(cliente.id);
+    expect(historial).toHaveLength(2);
+    expect(historial.map((item: { estado: string }) => item.estado)).toEqual(
+      expect.arrayContaining([EstadoCita.COMPLETED, EstadoCita.CANCELLED]),
+    );
   });
 });

@@ -10,7 +10,7 @@ La gestión se integra en `apps/api/src/modules/agenda`, que también mantiene e
 | RF-017 | `PUT /api/profesionales/:id/servicios` reemplaza el conjunto de servicios asignados; solo acepta servicios activos. |
 | RF-018 | `PUT /api/profesionales/:id/horarios` reemplaza los intervalos semanales. Se permiten varios intervalos por día si no se superponen. |
 | RF-019 | `POST /api/profesionales/:id/no-disponibilidades` registra ausencias, pausas o permisos como intervalos de fecha y hora. |
-| RF-020 | `GET /api/profesionales/:id/disponibilidad?fecha=AAAA-MM-DD` devuelve intervalos de trabajo menos los bloqueos. Al incluir `servicioId`, calcula turnos consecutivos usando la duración del servicio. |
+| RF-020 | `GET /api/profesionales/:id/disponibilidad?fecha=AAAA-MM-DD` devuelve intervalos de trabajo menos bloqueos y citas no canceladas. Al incluir `servicioId`, calcula turnos consecutivos usando la duración del servicio. |
 
 ## Día de semana y horas
 
@@ -101,7 +101,7 @@ Authorization: Bearer <token>
 }
 ```
 
-La disponibilidad resta el horario semanal y los períodos no disponibles. Las citas aún no se descuentan porque el módulo de reservas todavía no está implementado; cuando exista, deberá integrarse a esta consulta y a la validación transaccional de reservas.
+La disponibilidad resta el horario semanal, los períodos no disponibles y las citas pendientes, confirmadas o finalizadas. Las citas canceladas liberan el horario.
 
 ## Persistencia y migración
 

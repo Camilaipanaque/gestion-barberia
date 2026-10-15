@@ -5,11 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, LessThan, MoreThan, Repository } from 'typeorm';
+import { DataSource, LessThan, MoreThan, Not, Repository } from 'typeorm';
 import { UserRole } from '../../identidad/domain/user-role';
 import { UserEntity } from '../../identidad/infrastructure/persistence/user.entity';
 import { ServicioEntity } from '../infrastructure/persistence/servicio.entity';
 import { BloqueoProfesionalEntity } from '../infrastructure/persistence/bloqueo-profesional.entity';
+import { CitaEntity } from '../infrastructure/persistence/cita.entity';
+import { EstadoCita } from '../domain/estado-cita';
 import { HorarioProfesionalEntity } from '../infrastructure/persistence/horario-profesional.entity';
 import { ProfesionalEntity } from '../infrastructure/persistence/profesional.entity';
 import { ActualizarProfesionalDto } from '../interface/http/dto/actualizar-profesional.dto';
@@ -30,6 +32,7 @@ export class ProfesionalesService {
     private readonly horarios: Repository<HorarioProfesionalEntity>,
     @InjectRepository(BloqueoProfesionalEntity)
     private readonly bloqueos: Repository<BloqueoProfesionalEntity>,
+    @InjectRepository(CitaEntity) private readonly citas: Repository<CitaEntity>,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -151,9 +154,22 @@ export class ProfesionalesService {
       order: { inicio: 'ASC' },
     });
     const ventanas = horarios.map((horario) => ({ inicio: aMinutos(horario.inicio), fin: aMinutos(horario.fin) }));
-    const noDisponibles = bloqueos.map((bloqueo) => ({
-      inicio: bloqueo.inicio.getTime() < inicioDia.getTime() ? 0 : minutosLocales(bloqueo.inicio),
-      fin: bloqueo.fin.getTime() > finDia.getTime() ? 1440 : minutosLocales(bloqueo.fin),
+    const citas = await this.citas.find({
+      where: {
+        profesional: { id },
+        estado: Not(EstadoCita.CANCELLED),
+        inicio: LessThan(finDia),
+        fin: MoreThan(inicioDia),
+      },
+      order: { inicio: 'ASC' },
+    });
+    const periodosNoDisponibles = [
+      ...bloqueos.map((bloqueo) => ({ inicio: bloqueo.inicio, fin: bloqueo.fin })),
+      ...citas.map((cita) => ({ inicio: cita.inicio, fin: cita.fin })),
+    ];
+    const noDisponibles = periodosNoDisponibles.map((periodo) => ({
+      inicio: periodo.inicio.getTime() < inicioDia.getTime() ? 0 : minutosLocales(periodo.inicio),
+      fin: periodo.fin.getTime() > finDia.getTime() ? 1440 : minutosLocales(periodo.fin),
     }));
     const intervalos = ventanas.flatMap((ventana) => restarBloqueos(ventana, noDisponibles));
 

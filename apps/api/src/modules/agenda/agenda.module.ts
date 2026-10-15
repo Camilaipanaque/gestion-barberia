@@ -6,10 +6,13 @@ import { ServicioEntity } from './infrastructure/persistence/servicio.entity';
 import { ProfesionalEntity } from './infrastructure/persistence/profesional.entity';
 import { HorarioProfesionalEntity } from './infrastructure/persistence/horario-profesional.entity';
 import { BloqueoProfesionalEntity } from './infrastructure/persistence/bloqueo-profesional.entity';
+import { CitaEntity } from './infrastructure/persistence/cita.entity';
 import { ServiciosController } from './interface/http/servicios.controller';
 import { ProfesionalesController } from './interface/http/profesionales.controller';
 import { ProfesionalesService } from './application/profesionales.service';
 import { UserEntity } from '../identidad/infrastructure/persistence/user.entity';
+import { CitasService } from './application/citas.service';
+import { CitasController } from './interface/http/citas.controller';
 
 @Module({
   imports: [
@@ -18,12 +21,13 @@ import { UserEntity } from '../identidad/infrastructure/persistence/user.entity'
       ProfesionalEntity,
       HorarioProfesionalEntity,
       BloqueoProfesionalEntity,
+      CitaEntity,
       UserEntity,
     ]),
     IdentidadModule,
   ],
-  controllers: [ServiciosController, ProfesionalesController],
-  providers: [ServiciosService, ProfesionalesService],
+  controllers: [ServiciosController, ProfesionalesController, CitasController],
+  providers: [ServiciosService, ProfesionalesService, CitasService],
   exports: [ServiciosService],
 })
 export class AgendaModule {}

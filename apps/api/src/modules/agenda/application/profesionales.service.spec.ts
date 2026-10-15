@@ -4,6 +4,7 @@ import { UserRole } from '../../identidad/domain/user-role';
 import { UserEntity } from '../../identidad/infrastructure/persistence/user.entity';
 import { ServicioEntity } from '../infrastructure/persistence/servicio.entity';
 import { BloqueoProfesionalEntity } from '../infrastructure/persistence/bloqueo-profesional.entity';
+import { CitaEntity } from '../infrastructure/persistence/cita.entity';
 import { HorarioProfesionalEntity } from '../infrastructure/persistence/horario-profesional.entity';
 import { ProfesionalEntity } from '../infrastructure/persistence/profesional.entity';
 import { ProfesionalesService } from './profesionales.service';
@@ -19,6 +20,7 @@ describe('ProfesionalesService', () => {
   const servicios = { findBy: jest.fn(), findOne: jest.fn() };
   const horarios = { find: jest.fn() };
   const bloqueos = { find: jest.fn(), create: jest.fn((value) => value), save: jest.fn() };
+  const citas = { find: jest.fn() };
   const dataSource = {
     transaction: jest.fn(),
     createQueryBuilder: jest.fn(),
@@ -36,6 +38,7 @@ describe('ProfesionalesService', () => {
       servicios as unknown as Repository<ServicioEntity>,
       horarios as unknown as Repository<HorarioProfesionalEntity>,
       bloqueos as unknown as Repository<BloqueoProfesionalEntity>,
+      citas as unknown as Repository<CitaEntity>,
       dataSource as unknown as DataSource,
     );
   });
@@ -124,6 +127,7 @@ describe('ProfesionalesService', () => {
         fin: new Date(2026, 9, 19, 10, 30),
       },
     ]);
+    citas.find.mockResolvedValue([]);
     servicios.findOne.mockResolvedValue({ id: 'service-1', duracionMinutos: 30, activo: true });
     const queryBuilder = {
       select: jest.fn().mockReturnThis(),

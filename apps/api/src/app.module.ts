@@ -11,6 +11,7 @@ import { ServicioEntity } from './modules/agenda/infrastructure/persistence/serv
 import { ProfesionalEntity } from './modules/agenda/infrastructure/persistence/profesional.entity';
 import { HorarioProfesionalEntity } from './modules/agenda/infrastructure/persistence/horario-profesional.entity';
 import { BloqueoProfesionalEntity } from './modules/agenda/infrastructure/persistence/bloqueo-profesional.entity';
+import { CitaEntity } from './modules/agenda/infrastructure/persistence/cita.entity';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { BloqueoProfesionalEntity } from './modules/agenda/infrastructure/persis
         ProfesionalEntity,
         HorarioProfesionalEntity,
         BloqueoProfesionalEntity,
+        CitaEntity,
       ],
       synchronize: false,
     }),

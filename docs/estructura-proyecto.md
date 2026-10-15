@@ -185,7 +185,7 @@ Este orden es una guía de dependencias, no una obligación para desarrollar tod
 
 ## 9. Estado actual del repositorio
 
-Identidad, Clientes, Catálogo de Servicios y Profesionales/Horarios ya tienen implementación en API y migraciones. La gestión de citas, Ventas, Inventario, Fidelización y Reportes conserva marcadores de scaffolding para su desarrollo posterior. La aplicación web está configurada con React/Vite y sus funcionalidades de negocio aún son scaffolding. La documentación diferencia expresamente código disponible de estructura prevista. Para decisiones confirmadas, consultar los ADR; para alcance y requisitos, consultar [SRS/SAD](srs-sad.md).
+Identidad, Clientes, Catálogo de Servicios, Profesionales/Horarios y Gestión de Citas ya tienen implementación en API y migraciones. Ventas, Inventario, Fidelización y Reportes conservan marcadores de scaffolding para su desarrollo posterior. La aplicación web está configurada con React/Vite y sus funcionalidades de negocio aún son scaffolding. La documentación diferencia expresamente código disponible de estructura prevista. Para decisiones confirmadas, consultar los ADR; para alcance y requisitos, consultar [SRS/SAD](srs-sad.md).
 
 ## 10. Adaptación del árbol Laravel de referencia al stack actual
 

@@ -8,8 +8,12 @@ import { config } from 'dotenv';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AgendaModule } from '../../src/modules/agenda/agenda.module';
+import { EstadoCita } from '../../src/modules/agenda/domain/estado-cita';
+import { ClienteEntity } from '../../src/modules/clientes/infrastructure/persistence/cliente.entity';
+import { ClientesModule } from '../../src/modules/clientes/clientes.module';
 import { ServicioEntity } from '../../src/modules/agenda/infrastructure/persistence/servicio.entity';
 import { BloqueoProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/bloqueo-profesional.entity';
+import { CitaEntity } from '../../src/modules/agenda/infrastructure/persistence/cita.entity';
 import { HorarioProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/horario-profesional.entity';
 import { ProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/profesional.entity';
 import { IdentidadService } from '../../src/modules/identidad/application/identidad.service';
@@ -20,7 +24,7 @@ import { IdentidadModule } from '../../src/modules/identidad/identidad.module';
 
 config({ path: '.env.test.local' });
 
-describe('Profesionales REST (system / API E2E)', () => {
+describe('Agenda REST (system / API E2E)', () => {
   let app: INestApplication;
   let container: StartedMySqlContainer | undefined;
   let adminToken: string;
@@ -28,6 +32,8 @@ describe('Profesionales REST (system / API E2E)', () => {
   let barberUserId: string;
   let serviceId: string;
   let professionalId: string;
+  let clientId: string;
+  let appointmentId: string;
   let database: string;
   const runId = Date.now();
   const fecha = '2030-04-01';
@@ -64,11 +70,12 @@ describe('Profesionales REST (system / API E2E)', () => {
           username: externalHost ? process.env.IDENTIDAD_TEST_DB_USER! : container!.getUsername(),
           password: externalHost ? process.env.IDENTIDAD_TEST_DB_PASSWORD! : container!.getUserPassword(),
           database,
-          entities: [UserEntity, SessionEntity, ServicioEntity, ProfesionalEntity, HorarioProfesionalEntity, BloqueoProfesionalEntity],
+          entities: [UserEntity, SessionEntity, ClienteEntity, ServicioEntity, ProfesionalEntity, HorarioProfesionalEntity, BloqueoProfesionalEntity, CitaEntity],
           synchronize: true,
           dropSchema: true,
         }),
         IdentidadModule,
+        ClientesModule,
         AgendaModule,
       ],
     }).compile();
@@ -176,6 +183,40 @@ describe('Profesionales REST (system / API E2E)', () => {
         { inicio: '11:30', fin: '12:00' },
       ],
     });
+
+    const client = await request(app.getHttpServer())
+      .post('/api/clientes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ nombres: 'Cliente', apellidos: `Citas E2E ${runId}` })
+      .expect(201);
+    clientId = client.body.id;
+
+    const appointment = await request(app.getHttpServer())
+      .post('/api/citas')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        clienteId: clientId,
+        profesionalId: professionalId,
+        servicioId: serviceId,
+        fechaHora: `${fecha}T09:00:00-05:00`,
+        notas: 'Cita inicial E2E',
+      })
+      .expect(201);
+    appointmentId = appointment.body.id;
+    expect(appointment.body).toMatchObject({
+      estado: EstadoCita.PENDING,
+      precio: '35.00',
+      duracionMinutos: 30,
+      nombreServicio: `Corte E2E ${runId}`,
+      nombreProfesional: 'Profesional E2E',
+    });
+
+    const remaining = await request(app.getHttpServer())
+      .get(`/api/profesionales/${professionalId}/disponibilidad`)
+      .query({ fecha, servicioId: serviceId })
+      .set('Authorization', `Bearer ${barberToken}`)
+      .expect(200);
+    expect(remaining.body.slots).not.toContainEqual({ inicio: '09:00', fin: '09:30' });
   });
 
   it('rechaza horarios superpuestos y asignaciones de servicios no válidos', async () => {
@@ -195,6 +236,88 @@ describe('Profesionales REST (system / API E2E)', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ servicioIds: ['00000000-0000-4000-8000-000000000001'] })
       .expect(400);
+  });
+
+  it('rechaza solapamientos, reprograma, confirma y finaliza una cita', async () => {
+    await request(app.getHttpServer())
+      .post('/api/citas')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        clienteId: clientId,
+        profesionalId: professionalId,
+        servicioId: serviceId,
+        fechaHora: `${fecha}T09:00:00-05:00`,
+      })
+      .expect(409);
+
+    const moved = await request(app.getHttpServer())
+      .patch(`/api/citas/${appointmentId}/reprogramar`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ fechaHora: `${fecha}T11:30:00-05:00` })
+      .expect(200);
+    expect(moved.body.estado).toBe(EstadoCita.PENDING);
+
+    const confirmed = await request(app.getHttpServer())
+      .patch(`/api/citas/${appointmentId}/confirmar`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(confirmed.body.estado).toBe(EstadoCita.CONFIRMED);
+
+    const completed = await request(app.getHttpServer())
+      .patch(`/api/citas/${appointmentId}/finalizar`)
+      .set('Authorization', `Bearer ${barberToken}`)
+      .expect(200);
+    expect(completed.body.estado).toBe(EstadoCita.COMPLETED);
+
+    const history = await request(app.getHttpServer())
+      .get(`/api/clientes/${clientId}/citas`)
+      .set('Authorization', `Bearer ${barberToken}`)
+      .expect(200);
+    expect(history.body[0]).toMatchObject({
+      estado: EstadoCita.COMPLETED,
+      servicio: `Corte E2E ${runId}`,
+    });
+  });
+
+  it('cancela una cita, consulta agenda con filtros y libera el intervalo', async () => {
+    const appointment = await request(app.getHttpServer())
+      .post('/api/citas')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        clienteId: clientId,
+        profesionalId: professionalId,
+        servicioId: serviceId,
+        fechaHora: `${fecha}T09:00:00-05:00`,
+      })
+      .expect(201);
+
+    const cancelled = await request(app.getHttpServer())
+      .patch(`/api/citas/${appointment.body.id}/cancelar`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ motivo: 'Cancelación E2E' })
+      .expect(200);
+    expect(cancelled.body).toMatchObject({
+      estado: EstadoCita.CANCELLED,
+      motivoCancelacion: 'Cancelación E2E',
+    });
+
+    const agenda = await request(app.getHttpServer())
+      .get('/api/citas')
+      .query({ fecha, clienteId: clientId, profesionalId: professionalId })
+      .set('Authorization', `Bearer ${barberToken}`)
+      .expect(200);
+    expect(agenda.body.total).toBe(2);
+    expect(agenda.body.items.map((item: { estado: EstadoCita }) => item.estado)).toEqual(
+      expect.arrayContaining([EstadoCita.COMPLETED, EstadoCita.CANCELLED]),
+    );
+
+    const availabilityAfterCancel = await request(app.getHttpServer())
+      .get(`/api/profesionales/${professionalId}/disponibilidad`)
+      .query({ fecha, servicioId: serviceId })
+      .set('Authorization', `Bearer ${barberToken}`)
+      .expect(200);
+    expect(availabilityAfterCancel.body.slots).toContainEqual({ inicio: '09:00', fin: '09:30' });
+    expect(availabilityAfterCancel.body.slots).not.toContainEqual({ inicio: '11:30', fin: '12:00' });
   });
 
 });
