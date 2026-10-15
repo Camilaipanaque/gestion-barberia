@@ -103,6 +103,81 @@ paths:
         '401': { description: No autenticado }
         '400': { description: Datos de entrada inválidos }
 
+  /clientes:
+    post:
+      tags: [clientes]
+      summary: Registrar un cliente
+      description: Solo administradores y recepción pueden registrar clientes. Documento e identificación se envían juntos y el número no se duplica.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CrearClienteInput' }
+      responses:
+        '201': { description: Cliente registrado }
+        '400': { description: Datos inválidos o documento incompleto }
+        '401': { description: No autenticado }
+        '403': { description: Rol sin permiso }
+        '409': { description: Documento ya registrado }
+    get:
+      tags: [clientes]
+      summary: Consultar clientes activos
+      description: Admite búsqueda por nombre, documento, teléfono o correo y paginación.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 120 } }
+        - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
+        - {
+            in: query,
+            name: limite,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 20 },
+          }
+      responses:
+        '200': { description: Página de clientes }
+        '401': { description: No autenticado }
+  /clientes/{id}:
+    patch:
+      tags: [clientes]
+      summary: Actualizar información del cliente
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActualizarClienteInput' }
+      responses:
+        '200': { description: Cliente actualizado }
+        '400': { description: Datos inválidos o cuerpo vacío }
+        '401': { description: No autenticado }
+        '404': { description: Cliente inexistente o inactivo }
+        '409': { description: Documento ya registrado }
+  /clientes/{id}/citas:
+    get:
+      tags: [clientes]
+      summary: Consultar historial de citas
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Citas del cliente ordenadas de más reciente a más antigua }
+        '404': { description: Cliente inexistente o inactivo }
+  /clientes/{id}/compras:
+    get:
+      tags: [clientes]
+      summary: Consultar historial de compras
+      description: Solo administradores y recepción. Devuelve ventas asociadas al cliente.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Compras del cliente ordenadas de más reciente a más antigua }
+        '401': { description: No autenticado }
+        '403': { description: Rol sin permiso }
+        '404': { description: Cliente inexistente o inactivo }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -151,3 +226,28 @@ components:
         role: { type: string, enum: [admin, recepcion, barbero] }
         active: { type: boolean }
         createdAt: { type: string, format: date-time }
+    CrearClienteInput:
+      type: object
+      required: [nombres, apellidos]
+      properties:
+        nombres: { type: string, minLength: 2, maxLength: 80 }
+        apellidos: { type: string, minLength: 2, maxLength: 100 }
+        tipoDocumento: { type: string, enum: [dni, carnet_extranjeria, pasaporte, ruc] }
+        numeroDocumento: { type: string, pattern: '^[A-Za-z0-9-]{5,20}$' }
+        telefono: { type: string, maxLength: 30 }
+        email: { type: string, format: email, maxLength: 190 }
+        fechaNacimiento: { type: string, format: date }
+        notas: { type: string, maxLength: 2000 }
+    ActualizarClienteInput:
+      type: object
+      description: Enviar al menos un campo. Los campos opcionales admiten null para limpiarlos; el tipo y número de documento se limpian juntos.
+      properties:
+        nombres: { type: string, minLength: 2, maxLength: 80 }
+        apellidos: { type: string, minLength: 2, maxLength: 100 }
+        tipoDocumento:
+          { type: [string, 'null'], enum: [dni, carnet_extranjeria, pasaporte, ruc, null] }
+        numeroDocumento: { type: [string, 'null'], pattern: '^[A-Za-z0-9-]{5,20}$' }
+        telefono: { type: [string, 'null'], maxLength: 30 }
+        email: { type: [string, 'null'], format: email, maxLength: 190 }
+        fechaNacimiento: { type: [string, 'null'], format: date }
+        notas: { type: [string, 'null'], maxLength: 2000 }

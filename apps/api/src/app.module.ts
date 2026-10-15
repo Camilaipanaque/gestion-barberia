@@ -4,6 +4,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { IdentidadModule } from './modules/identidad/identidad.module';
 import { UserEntity } from './modules/identidad/infrastructure/persistence/user.entity';
 import { SessionEntity } from './modules/identidad/infrastructure/persistence/session.entity';
+import { ClientesModule } from './modules/clientes/clientes.module';
+import { ClienteEntity } from './modules/clientes/infrastructure/persistence/cliente.entity';
 
 @Module({
   imports: [
@@ -15,10 +17,11 @@ import { SessionEntity } from './modules/identidad/infrastructure/persistence/se
       username: process.env.DB_USER ?? 'barbers',
       password: process.env.DB_PASSWORD ?? 'barbers',
       database: process.env.DB_NAME ?? 'barbers_camila',
-      entities: [UserEntity, SessionEntity],
+      entities: [UserEntity, SessionEntity, ClienteEntity],
       synchronize: false,
     }),
     IdentidadModule,
+    ClientesModule,
   ],
 })
 export class AppModule {}

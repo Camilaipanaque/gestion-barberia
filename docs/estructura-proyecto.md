@@ -20,15 +20,15 @@ gestion_barberia/
 
 ### Responsabilidad por carpeta raíz
 
-| Ruta | Contenido | Evitar aquí |
-| --- | --- | --- |
-| `apps/api` | Endpoints, casos de uso, dominio y persistencia | Componentes de interfaz o lógica propia del navegador |
-| `apps/web` | Rutas, pantallas, componentes y consumo del contrato HTTP | Consultas directas a la base de datos o reglas autoritativas de negocio |
-| `e2e` | Escenarios que recorren el sistema desplegado/local | Tests unitarios de funciones o componentes aislados |
-| `infrastructure/docker` | Imágenes y composición local de servicios | Secretos, contraseñas reales o configuración específica de una máquina |
-| `infrastructure/runbooks` | Procedimientos operativos reproducibles | Documentación de uso diario de las pantallas |
-| `docs` | Requisitos, arquitectura, OpenAPI y ADR | Código ejecutable de la aplicación |
-| `.github/workflows` | Workflows que ejecuta GitHub Actions | Notas o procedimientos manuales extensos |
+| Ruta                      | Contenido                                                 | Evitar aquí                                                             |
+| ------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `apps/api`                | Endpoints, casos de uso, dominio y persistencia           | Componentes de interfaz o lógica propia del navegador                   |
+| `apps/web`                | Rutas, pantallas, componentes y consumo del contrato HTTP | Consultas directas a la base de datos o reglas autoritativas de negocio |
+| `e2e`                     | Escenarios que recorren el sistema desplegado/local       | Tests unitarios de funciones o componentes aislados                     |
+| `infrastructure/docker`   | Imágenes y composición local de servicios                 | Secretos, contraseñas reales o configuración específica de una máquina  |
+| `infrastructure/runbooks` | Procedimientos operativos reproducibles                   | Documentación de uso diario de las pantallas                            |
+| `docs`                    | Requisitos, arquitectura, OpenAPI y ADR                   | Código ejecutable de la aplicación                                      |
+| `.github/workflows`       | Workflows que ejecuta GitHub Actions                      | Notas o procedimientos manuales extensos                                |
 
 ## 2. API: modular monolith y capas
 
@@ -85,15 +85,15 @@ La dirección de dependencia es: `interface → application → domain`; `infras
 
 ### 2.3 Módulos de negocio
 
-| Módulo | Es responsable de | Operaciones típicas |
-| --- | --- | --- |
-| `agenda` | Servicios, profesionales, horarios, disponibilidad y citas | Consultar disponibilidad, reservar, reagendar y cancelar |
-| `clientes` | Datos de contacto y perfil del cliente | Crear/actualizar ficha y consultar historial mediante consultas coordinadas |
-| `ventas` | Ventas, líneas, pagos, totales y anulaciones | Abrir venta, cobrar, registrar método de pago y anular con motivo |
-| `inventario` | Productos, existencias y movimientos | Registrar entrada/salida/ajuste y avisar stock mínimo |
-| `fidelizacion` | Saldo de puntos, acumulación y canjes | Acreditar puntos y autorizar canje con reglas explícitas |
-| `reportes` | Lecturas agregadas para gestión | Ventas por período, ocupación y ticket promedio; no escribe ni modifica datos |
-| `identidad` | Usuarios, autenticación, roles y auditoría | Iniciar sesión, validar permisos y registrar acciones sensibles |
+| Módulo         | Es responsable de                                          | Operaciones típicas                                                           |
+| -------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `agenda`       | Servicios, profesionales, horarios, disponibilidad y citas | Consultar disponibilidad, reservar, reagendar y cancelar                      |
+| `clientes`     | Datos de contacto y perfil del cliente                     | Registrar, buscar, actualizar y consultar los historiales de citas y compras  |
+| `ventas`       | Ventas, líneas, pagos, totales y anulaciones               | Abrir venta, cobrar, registrar método de pago y anular con motivo             |
+| `inventario`   | Productos, existencias y movimientos                       | Registrar entrada/salida/ajuste y avisar stock mínimo                         |
+| `fidelizacion` | Saldo de puntos, acumulación y canjes                      | Acreditar puntos y autorizar canje con reglas explícitas                      |
+| `reportes`     | Lecturas agregadas para gestión                            | Ventas por período, ocupación y ticket promedio; no escribe ni modifica datos |
+| `identidad`    | Usuarios, autenticación, roles y auditoría                 | Iniciar sesión, validar permisos y registrar acciones sensibles               |
 
 Cuando un caso de uso necesita otra capacidad, llama a su fachada o a un puerto definido; no accede a tablas ajenas. Operaciones que actualizan venta, stock y puntos deben definir explícitamente su consistencia y manejo de fallos antes de implementarse.
 
@@ -150,13 +150,13 @@ No añadir un segundo contrato manual en la web ni exponer entidades TypeORM com
 
 ## 6. Pruebas y su ubicación
 
-| Tipo | Ubicación | Alcance |
-| --- | --- | --- |
-| Unitarias API | Junto al módulo en `src/**/*.spec.ts` y/o `test/unit` | Dominio y casos de uso con dependencias controladas |
-| Integración API | `apps/api/test/integration` | Adaptadores, repositorios y base de datos de prueba |
-| E2E API | `apps/api/test/e2e-api` | Rutas HTTP de la API como aplicación |
-| Componentes/web | Junto al componente o `apps/web/tests` | Interacción y estados de interfaz |
-| E2E producto | `e2e` | Flujos de usuario entre navegador, API y servicios locales |
+| Tipo            | Ubicación                                             | Alcance                                                    |
+| --------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
+| Unitarias API   | Junto al módulo en `src/**/*.spec.ts` y/o `test/unit` | Dominio y casos de uso con dependencias controladas        |
+| Integración API | `apps/api/test/integration`                           | Adaptadores, repositorios y base de datos de prueba        |
+| E2E API         | `apps/api/test/e2e-api`                               | Rutas HTTP de la API como aplicación                       |
+| Componentes/web | Junto al componente o `apps/web/tests`                | Interacción y estados de interfaz                          |
+| E2E producto    | `e2e`                                                 | Flujos de usuario entre navegador, API y servicios locales |
 
 Los tests unitarios no requieren Docker. Los tests de integración/e2e deben declarar claramente sus servicios y datos de prueba, y no apuntar a datos reales.
 
@@ -175,7 +175,7 @@ Los tests unitarios no requieren Docker. Los tests de integración/e2e deben dec
 1. Completar configuración, conexión a MySQL, migraciones y endpoint de salud.
 2. Implementar identidad/roles y las piezas mínimas de auditoría requeridas para operaciones sensibles.
 3. Completar catálogo de servicios, profesionales, disponibilidad y reservas en agenda.
-4. Completar clientes y conectar el historial necesario para agenda.
+4. Gestionar fichas de clientes y conectar sus historiales con Agenda y Ventas mediante los contratos documentados.
 5. Implementar productos/inventario y después ventas/POS, definiendo su transacción de stock.
 6. Añadir fidelización sobre ventas confirmadas y reglas de reversión ante anulaciones.
 7. Construir reportes de solo lectura sobre datos ya estabilizados.
