@@ -21,7 +21,7 @@ export class VentaDetalleEntity {
 
   @Column({ name: 'item_name', length: 120 }) nombreItem!: string;
 
-  @Column({ name: 'item_sku', length: 60, nullable: true }) skuItem!: string | null;
+  @Column({ name: 'item_sku', type: 'varchar', length: 60, nullable: true }) skuItem!: string | null;
 
   @Column({ type: 'int', unsigned: true }) cantidad!: number;
 

@@ -9,6 +9,6 @@ export class AuditoriaEntity {
   @JoinColumn({ name: 'user_id' }) usuario!: UserEntity | null;
   @Column({ name: 'action', length: 120 }) accion!: string;
   @Column({ name: 'entity', length: 80 }) entidad!: string;
-  @Column({ name: 'entity_id', length: 36, nullable: true }) entidadId!: string | null;
+  @Column({ name: 'entity_id', type: 'varchar', length: 36, nullable: true }) entidadId!: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'datetime' }) fecha!: Date;
 }
