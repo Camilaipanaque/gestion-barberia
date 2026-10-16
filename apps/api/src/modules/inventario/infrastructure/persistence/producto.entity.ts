@@ -7,12 +7,12 @@ export class ProductoEntity {
   @PrimaryGeneratedColumn('uuid') id!: string;
   @Column({ length: 60 }) sku!: string;
   @Column({ name: 'name', length: 120 }) nombre!: string;
-  @Column({ type: 'varchar', length: 1000, nullable: true }) descripcion!: string | null;
+  @Column({ name: 'description', type: 'varchar', length: 1000, nullable: true }) descripcion!: string | null;
   @Column({ name: 'category', length: 80, default: 'general' }) categoria!: string;
-  @Column({ type: 'decimal', precision: 10, scale: 2 }) precio!: string;
+  @Column({ name: 'price', type: 'decimal', precision: 10, scale: 2 }) precio!: string;
   @Column({ name: 'stock_quantity', type: 'int', unsigned: true, default: 0 }) stock!: number;
   @Column({ name: 'minimum_stock', type: 'int', unsigned: true, default: 0 }) stockMinimo!: number;
-  @Column({ default: true }) activo!: boolean;
+  @Column({ name: 'active', default: true }) activo!: boolean;
   @CreateDateColumn({ name: 'created_at', type: 'datetime' }) creadoEn!: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'datetime' }) actualizadoEn!: Date;
 }

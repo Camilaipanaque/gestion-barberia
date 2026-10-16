@@ -5,13 +5,14 @@ type Product = {
   sku: string;
   nombre: string;
   descripcion?: string | null;
+  categoria?: string;
   precio: number | string;
   stock: number;
   stockMinimo: number;
   activo?: boolean;
 };
 
-type Dialog = 'login' | 'create' | 'entrada' | 'salida' | null;
+type Dialog = 'login' | 'create' | 'edit' | 'entrada' | 'salida' | null;
 
 const demoProducts: Product[] = [
   { id: 'demo-1', sku: 'BEL-001', nombre: 'Cera modeladora', descripcion: 'Fijación media · acabado mate', precio: 35.9, stock: 18, stockMinimo: 5 },
@@ -105,16 +106,17 @@ export function InventoryApp() {
     if (!token || !dialog) return;
     const form = new FormData(event.currentTarget);
     const isMovement = dialog === 'entrada' || dialog === 'salida';
+    const isEdit = dialog === 'edit';
     const path = isMovement
       ? `/api/inventario/productos/${selected?.id}/${dialog === 'entrada' ? 'entradas' : 'salidas'}`
-      : '/api/inventario/productos';
+      : isEdit ? `/api/inventario/productos/${selected?.id}` : '/api/inventario/productos';
     const payload = isMovement
       ? { cantidad: Number(form.get('cantidad')), motivo: String(form.get('motivo') ?? '') }
-      : { sku: form.get('sku'), nombre: form.get('nombre'), descripcion: form.get('descripcion') || null, precio: Number(form.get('precio')), stockMinimo: Number(form.get('stockMinimo') || 0) };
+      : { sku: form.get('sku'), nombre: form.get('nombre'), descripcion: form.get('descripcion') || null, categoria: form.get('categoria') || 'general', precio: Number(form.get('precio')), stockMinimo: Number(form.get('stockMinimo') || 0) };
     setLoading(true);
     try {
       const response = await fetch(path, {
-        method: 'POST',
+        method: isEdit ? 'PATCH' : 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
@@ -122,7 +124,7 @@ export function InventoryApp() {
       if (!response.ok) throw new Error(result.message ?? 'No se pudo guardar el cambio.');
       setDialog(null);
       await refresh(token);
-      setMessage(dialog === 'create' ? 'Producto registrado.' : 'Movimiento de stock registrado.');
+      setMessage(dialog === 'create' ? 'Producto registrado.' : isEdit ? 'Producto actualizado.' : 'Movimiento de stock registrado.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'No se pudo guardar el cambio.');
     } finally {
@@ -196,7 +198,7 @@ export function InventoryApp() {
             <div className="table-scroll"><table><thead><tr><th><input type="checkbox" aria-label="Seleccionar todos" /></th><th>PRODUCTO <span>↕</span></th><th>SKU <span>↕</span></th><th>PRECIO <span>↕</span></th><th>STOCK DISPONIBLE <span>↕</span></th><th>ESTADO</th><th /></tr></thead>
               <tbody>{visibleProducts.map((product, index) => {
                 const low = product.stock <= product.stockMinimo;
-                return <tr key={product.id}><td><input type="checkbox" aria-label={`Seleccionar ${product.nombre}`} /></td><td><div className="product-cell"><div className={`product-thumb product-thumb-${index % 5}`}>{['✳', '◉', '✦', '◌', '✺'][index % 5]}</div><div><b>{product.nombre}</b><small>{product.descripcion || 'Producto de belleza'}</small></div></div></td><td className="sku-cell">{product.sku}</td><td className="price-cell">{currency.format(Number(product.precio))}</td><td><div className="stock-cell"><b>{product.stock} <small>unid.</small></b><div className="stock-track"><i className={low ? 'low' : ''} style={{ width: `${Math.min(100, Math.max(12, product.stock * 5))}%` }} /></div></div></td><td><span className={`status-pill ${low ? 'low-status' : 'good-status'}`}><i />{low ? 'Stock bajo' : 'Disponible'}</span></td><td><div className="row-actions"><button title="Registrar entrada" onClick={() => openDialog('entrada', product)}>＋</button><button title="Registrar salida" onClick={() => openDialog('salida', product)}>−</button><button title="Más opciones" onClick={() => setMessage(`${product.nombre}: mínimo de stock ${product.stockMinimo} unidades.`)}>•••</button></div></td></tr>;
+                return <tr key={product.id}><td><input type="checkbox" aria-label={`Seleccionar ${product.nombre}`} /></td><td><div className="product-cell"><div className={`product-thumb product-thumb-${index % 5}`}>{['✳', '◉', '✦', '◌', '✺'][index % 5]}</div><div><b>{product.nombre}</b><small>{product.descripcion || 'Producto de belleza'}</small></div></div></td><td className="sku-cell">{product.sku}</td><td className="price-cell">{currency.format(Number(product.precio))}</td><td><div className="stock-cell"><b>{product.stock} <small>unid.</small></b><div className="stock-track"><i className={low ? 'low' : ''} style={{ width: `${Math.min(100, Math.max(12, product.stock * 5))}%` }} /></div></div></td><td><span className={`status-pill ${low ? 'low-status' : 'good-status'}`}><i />{low ? 'Stock bajo' : 'Disponible'}</span></td><td><div className="row-actions"><button title="Editar producto" aria-label={`Editar ${product.nombre}`} onClick={() => openDialog('edit', product)}>✎</button><button title="Registrar entrada" onClick={() => openDialog('entrada', product)}>＋</button><button title="Registrar salida" onClick={() => openDialog('salida', product)}>−</button></div></td></tr>;
               })}</tbody></table></div>
             {visibleProducts.length === 0 && <div className="empty-state"><span>⌕</span><b>No encontramos productos</b><p>Prueba con otro nombre o cambia el filtro.</p></div>}
             <footer className="table-footer"><span>Mostrando <b>{visibleProducts.length ? 1 : 0}–{visibleProducts.length}</b> de <b>{visibleProducts.length}</b> productos</span><div><button disabled>← Anterior</button><button className="page-number">1</button><button disabled>Siguiente →</button></div></footer>
@@ -207,7 +209,40 @@ export function InventoryApp() {
 
       {dialog && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}><section className="modal" role="dialog" aria-modal="true">
         <button className="modal-close" onClick={() => setDialog(null)} aria-label="Cerrar">×</button>
-        {dialog === 'login' ? <><div className="modal-icon">↗</div><div className="modal-kicker">CONECTA TU CUENTA</div><h2>Inicia sesión</h2><p>Conéctate para consultar el inventario real y registrar movimientos.</p><form onSubmit={signIn}><label>Correo electrónico<input name="email" type="email" placeholder="tu@barberscamila.com" required /></label><label>Contraseña<input name="password" type="password" placeholder="Tu contraseña" required /></label><button className="primary-button full-button" disabled={loading}>{loading ? 'Conectando…' : 'Iniciar sesión'} <span>→</span></button></form><small className="modal-hint">La API debe estar activa en localhost:3000.</small></> : <><div className="modal-icon">{dialog === 'create' ? '＋' : dialog === 'entrada' ? '↙' : '↗'}</div><div className="modal-kicker">INVENTARIO</div><h2>{dialog === 'create' ? 'Nuevo producto' : dialog === 'entrada' ? 'Registrar entrada' : 'Registrar salida'}</h2><p>{dialog === 'create' ? 'Añade un producto al catálogo. El stock inicial comienza en cero.' : `${selected?.nombre} · Stock actual: ${selected?.stock} unidades`}</p><form onSubmit={submitAction}>{dialog === 'create' ? <><label>SKU<input name="sku" placeholder="BEL-006" required maxLength={60} /></label><label>Nombre del producto<input name="nombre" placeholder="Nombre del producto" required minLength={2} maxLength={120} /></label><label>Descripción <small>(opcional)</small><input name="descripcion" placeholder="Detalle breve del producto" maxLength={1000} /></label><div className="form-row"><label>Precio (S/)<input name="precio" type="number" step="0.01" min="0.01" required /></label><label>Stock mínimo<input name="stockMinimo" type="number" min="0" defaultValue="0" /></label></div></> : <><label>Cantidad<input name="cantidad" type="number" min="1" max={dialog === 'salida' ? selected?.stock : undefined} placeholder="0" required /></label><label>Motivo<input name="motivo" placeholder={dialog === 'entrada' ? 'Compra a proveedor' : 'Producto dañado, uso interno…'} required minLength={3} maxLength={500} /></label></>}<button className="primary-button full-button" disabled={loading}>{loading ? 'Guardando…' : 'Guardar'} <span>→</span></button></form></>}
+        {dialog === 'login' ? <>
+          <div className="modal-icon">↗</div><div className="modal-kicker">CONECTA TU CUENTA</div><h2>Inicia sesión</h2>
+          <p>Conéctate para consultar el inventario real y registrar movimientos.</p>
+          <form onSubmit={signIn}>
+            <label>Correo electrónico<input name="email" type="email" placeholder="tu@barberscamila.com" required /></label>
+            <label>Contraseña<input name="password" type="password" placeholder="Tu contraseña" required /></label>
+            <button className="primary-button full-button" disabled={loading}>{loading ? 'Conectando…' : 'Iniciar sesión'} <span>→</span></button>
+          </form>
+          <small className="modal-hint">La API debe estar activa en localhost:3000.</small>
+        </> : dialog === 'entrada' || dialog === 'salida' ? <>
+          <div className="modal-icon">{dialog === 'entrada' ? '↙' : '↗'}</div><div className="modal-kicker">INVENTARIO</div>
+          <h2>{dialog === 'entrada' ? 'Registrar entrada' : 'Registrar salida'}</h2>
+          <p>{selected?.nombre} · Stock actual: {selected?.stock} unidades</p>
+          <form onSubmit={submitAction}>
+            <label>Cantidad<input name="cantidad" type="number" min="1" max={dialog === 'salida' ? selected?.stock : undefined} placeholder="0" required /></label>
+            <label>Motivo<input name="motivo" placeholder={dialog === 'entrada' ? 'Compra a proveedor' : 'Producto dañado, uso interno…'} required minLength={3} maxLength={500} /></label>
+            <button className="primary-button full-button" disabled={loading}>{loading ? 'Guardando…' : 'Guardar'} <span>→</span></button>
+          </form>
+        </> : <>
+          <div className="modal-icon">{dialog === 'edit' ? '✎' : '＋'}</div><div className="modal-kicker">INVENTARIO</div>
+          <h2>{dialog === 'edit' ? 'Editar producto' : 'Nuevo producto'}</h2>
+          <p>{dialog === 'edit' ? 'Actualiza la información, el precio y el stock mínimo del producto.' : 'Añade un producto al catálogo. El stock inicial comienza en cero.'}</p>
+          <form onSubmit={submitAction}>
+            <label>SKU<input name="sku" placeholder="BEL-006" defaultValue={dialog === 'edit' ? selected?.sku : ''} required maxLength={60} /></label>
+            <label>Nombre del producto<input name="nombre" placeholder="Nombre del producto" defaultValue={dialog === 'edit' ? selected?.nombre : ''} required minLength={2} maxLength={120} /></label>
+            <label>Descripción <small>(opcional)</small><input name="descripcion" placeholder="Detalle breve del producto" defaultValue={dialog === 'edit' ? selected?.descripcion ?? '' : ''} maxLength={1000} /></label>
+            <label>Categoría<input name="categoria" placeholder="cabello, barba…" defaultValue={dialog === 'edit' ? selected?.categoria ?? 'general' : ''} maxLength={80} /></label>
+            <div className="form-row">
+              <label>Precio (S/)<input name="precio" type="number" step="0.01" min="0.01" defaultValue={dialog === 'edit' ? selected?.precio : ''} required /></label>
+              <label>Stock mínimo<input name="stockMinimo" type="number" min="0" defaultValue={dialog === 'edit' ? selected?.stockMinimo : 0} /></label>
+            </div>
+            <button className="primary-button full-button" disabled={loading}>{loading ? 'Guardando…' : dialog === 'edit' ? 'Guardar cambios' : 'Registrar producto'} <span>→</span></button>
+          </form>
+        </>}
       </section></div>}
     </div>
   );

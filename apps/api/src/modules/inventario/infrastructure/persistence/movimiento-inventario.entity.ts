@@ -9,9 +9,9 @@ export class MovimientoInventarioEntity {
   @PrimaryGeneratedColumn('uuid') id!: string;
   @ManyToOne(() => ProductoEntity, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'product_id' }) producto!: ProductoEntity;
-  @Column({ type: 'enum', enum: TipoMovimientoInventario }) tipo!: TipoMovimientoInventario;
-  @Column({ type: 'int', unsigned: true }) cantidad!: number;
-  @Column({ type: 'varchar', length: 500, nullable: true }) motivo!: string | null;
+  @Column({ name: 'type', type: 'enum', enum: TipoMovimientoInventario }) tipo!: TipoMovimientoInventario;
+  @Column({ name: 'quantity', type: 'int', unsigned: true }) cantidad!: number;
+  @Column({ name: 'reason', type: 'varchar', length: 500, nullable: true }) motivo!: string | null;
   @Column({ name: 'reference', type: 'varchar', length: 120, nullable: true }) referencia!: string | null;
   @ManyToOne(() => UserEntity, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'user_id' }) usuario!: UserEntity;
