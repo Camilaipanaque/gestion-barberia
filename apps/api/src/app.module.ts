@@ -12,6 +12,9 @@ import { ProfesionalEntity } from './modules/agenda/infrastructure/persistence/p
 import { HorarioProfesionalEntity } from './modules/agenda/infrastructure/persistence/horario-profesional.entity';
 import { BloqueoProfesionalEntity } from './modules/agenda/infrastructure/persistence/bloqueo-profesional.entity';
 import { CitaEntity } from './modules/agenda/infrastructure/persistence/cita.entity';
+import { InventarioModule } from './modules/inventario/inventario.module';
+import { ProductoEntity } from './modules/inventario/infrastructure/persistence/producto.entity';
+import { MovimientoInventarioEntity } from './modules/inventario/infrastructure/persistence/movimiento-inventario.entity';
 
 @Module({
   imports: [
@@ -32,12 +35,15 @@ import { CitaEntity } from './modules/agenda/infrastructure/persistence/cita.ent
         HorarioProfesionalEntity,
         BloqueoProfesionalEntity,
         CitaEntity,
+        ProductoEntity,
+        MovimientoInventarioEntity,
       ],
       synchronize: false,
     }),
     IdentidadModule,
     ClientesModule,
     AgendaModule,
+    InventarioModule,
   ],
 })
 export class AppModule {}

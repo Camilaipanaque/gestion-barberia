@@ -193,7 +193,6 @@ paths:
         '201': { description: Servicio registrado }
         '400': { description: Datos inválidos }
         '401': { description: No autenticado }
-        '403': { description: Rol sin permiso }
         '409': { description: Ya existe un servicio con ese nombre }
     get:
       tags: [agenda]
@@ -244,6 +243,106 @@ paths:
         '403': { description: Rol sin permiso }
         '404': { description: Servicio inexistente }
         '409': { description: Ya existe un servicio con ese nombre }
+
+  /inventario/productos:
+    post:
+      tags: [inventario]
+      summary: Registrar un producto con stock inicial cero
+      description: Solo administración y recepción. SKU debe ser único; el stock se incrementa mediante movimientos de entrada.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CrearProductoInput' }
+      responses:
+        '201': { description: Producto registrado }
+        '400': { description: Datos inválidos }
+        '403': { description: Rol sin permiso }
+        '409': { description: SKU ya registrado }
+    get:
+      tags: [inventario]
+      summary: Consultar productos y existencias
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 120 } }
+        - { in: query, name: bajoStock, schema: { type: boolean } }
+        - { in: query, name: incluirInactivos, schema: { type: boolean, default: false } }
+        - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: Página de productos; barberos solo ven productos activos }
+        '401': { description: No autenticado }
+  /inventario/productos/stock-bajo:
+    get:
+      tags: [inventario]
+      summary: Consultar productos activos en o bajo el stock mínimo
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Lista de productos con stock bajo }
+        '403': { description: Rol sin permiso }
+  /inventario/productos/{id}:
+    patch:
+      tags: [inventario]
+      summary: Actualizar producto, precio o stock mínimo
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActualizarProductoInput' }
+      responses:
+        '200': { description: Producto actualizado }
+        '400': { description: Datos inválidos o cuerpo vacío }
+        '403': { description: Rol sin permiso }
+        '404': { description: Producto inexistente }
+        '409': { description: SKU ya registrado }
+  /inventario/productos/{id}/entradas:
+    post:
+      tags: [inventario]
+      summary: Registrar una entrada de existencias
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MovimientoInventarioInput' }
+      responses:
+        '201': { description: Entrada registrada y stock incrementado }
+        '400': { description: Datos inválidos }
+        '404': { description: Producto inexistente o inactivo }
+  /inventario/productos/{id}/salidas:
+    post:
+      tags: [inventario]
+      summary: Registrar una salida justificada de existencias
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MovimientoInventarioInput' }
+      responses:
+        '201': { description: Salida registrada y stock reducido }
+        '400': { description: Motivo faltante o cantidad mayor al stock disponible }
+        '403': { description: Rol sin permiso }
+        '404': { description: Producto inexistente o inactivo }
+  /inventario/productos/{id}/movimientos:
+    get:
+      tags: [inventario]
+      summary: Consultar los últimos movimientos de un producto
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Hasta 100 movimientos con usuario, tipo, cantidad, motivo y fecha }
+        '403': { description: Rol sin permiso }
+        '404': { description: Producto inexistente }
 
   /profesionales:
     post:
@@ -621,3 +720,28 @@ components:
       type: object
       properties:
         motivo: { type: [string, 'null'], maxLength: 250 }
+    CrearProductoInput:
+      type: object
+      required: [sku, nombre, precio]
+      properties:
+        sku: { type: string, minLength: 1, maxLength: 60 }
+        nombre: { type: string, minLength: 2, maxLength: 120 }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
+        precio: { type: number, minimum: 0.01, maximum: 99999999.99, multipleOf: 0.01 }
+        stockMinimo: { type: integer, minimum: 0, default: 0 }
+    ActualizarProductoInput:
+      type: object
+      minProperties: 1
+      properties:
+        sku: { type: string, minLength: 1, maxLength: 60 }
+        nombre: { type: string, minLength: 2, maxLength: 120 }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
+        precio: { type: number, minimum: 0.01, maximum: 99999999.99, multipleOf: 0.01 }
+        stockMinimo: { type: integer, minimum: 0 }
+        activo: { type: boolean }
+    MovimientoInventarioInput:
+      type: object
+      required: [cantidad, motivo]
+      properties:
+        cantidad: { type: integer, minimum: 1 }
+        motivo: { type: string, minLength: 3, maxLength: 500 }
