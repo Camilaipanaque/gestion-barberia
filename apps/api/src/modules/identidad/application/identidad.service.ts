@@ -96,6 +96,7 @@ export class IdentidadService implements OnModuleInit {
         phone: null,
         passwordHash: await this.passwords.hash(password),
         role: UserRole.ADMIN,
+        roleId: roleIdFor(UserRole.ADMIN),
         active: true,
       }),
     );
@@ -112,6 +113,7 @@ export class IdentidadService implements OnModuleInit {
         phone: input.phone?.trim() || null,
         passwordHash: await this.passwords.hash(input.password),
         role: input.role,
+        roleId: roleIdFor(input.role),
         active: true,
       }),
     );
@@ -183,5 +185,13 @@ export class IdentidadService implements OnModuleInit {
       active: user.active,
       createdAt: user.createdAt,
     };
+  }
+}
+
+function roleIdFor(role: UserRole): string {
+  switch (role) {
+    case UserRole.ADMIN: return '00000000-0000-4000-8000-000000000001';
+    case UserRole.RECEPTION: return '00000000-0000-4000-8000-000000000002';
+    case UserRole.BARBER: return '00000000-0000-4000-8000-000000000003';
   }
 }

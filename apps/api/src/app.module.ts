@@ -20,6 +20,9 @@ import { VentaEntity } from './modules/ventas/infrastructure/persistence/venta.e
 import { VentaDetalleEntity } from './modules/ventas/infrastructure/persistence/venta-detalle.entity';
 import { FidelizacionModule } from './modules/fidelizacion/fidelizacion.module';
 import { PromocionClienteEntity } from './modules/fidelizacion/infrastructure/persistence/promocion-cliente.entity';
+import { RoleEntity } from './modules/identidad/infrastructure/persistence/role.entity';
+import { PromocionEntity } from './modules/fidelizacion/infrastructure/persistence/promocion.entity';
+import { AuditoriaEntity } from './modules/auditoria/auditoria.entity';
 import { ReportesModule } from './modules/reportes/reportes.module';
 
 @Module({
@@ -46,6 +49,9 @@ import { ReportesModule } from './modules/reportes/reportes.module';
         VentaEntity,
         VentaDetalleEntity,
         PromocionClienteEntity,
+        RoleEntity,
+        PromocionEntity,
+        AuditoriaEntity,
       ],
       synchronize: false,
     }),

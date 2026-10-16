@@ -112,6 +112,7 @@ export class VentasService {
           tipo: TipoMovimientoInventario.SALIDA,
           cantidad,
           motivo: `Venta ${ticketCode}`,
+          referencia: ticketCode,
           usuario: { id: request.identity.user.id } as never,
         }));
       }

@@ -21,7 +21,7 @@ export class InventarioService {
   async crear(input: CrearProductoDto) {
     const sku = input.sku.trim();
     if (await this.productos.findOne({ where: { sku } })) throw new ConflictException('Ya existe un producto con ese SKU.');
-    const producto = this.productos.create({ sku, nombre: input.nombre.trim(), descripcion: input.descripcion?.trim() || null, precio: input.precio.toFixed(2), stockMinimo: input.stockMinimo ?? 0 });
+    const producto = this.productos.create({ sku, nombre: input.nombre.trim(), descripcion: input.descripcion?.trim() || null, categoria: input.categoria?.trim() || 'general', precio: input.precio.toFixed(2), stockMinimo: input.stockMinimo ?? 0 });
     return this.productos.save(producto);
   }
 
@@ -51,6 +51,7 @@ export class InventarioService {
     }
     if (input.nombre !== undefined) producto.nombre = input.nombre.trim();
     if (input.descripcion !== undefined) producto.descripcion = input.descripcion?.trim() || null;
+    if (input.categoria !== undefined) producto.categoria = input.categoria.trim();
     if (input.precio !== undefined) producto.precio = input.precio.toFixed(2);
     if (input.stockMinimo !== undefined) producto.stockMinimo = input.stockMinimo;
     if (input.activo !== undefined) producto.activo = input.activo;
@@ -75,7 +76,8 @@ export class InventarioService {
       producto.stock += tipo === TipoMovimientoInventario.ENTRADA ? input.cantidad : -input.cantidad;
       await repo.save(producto);
       const movimientoRepo = manager.getRepository(MovimientoInventarioEntity);
-      const movimiento = movimientoRepo.create({ producto, tipo, cantidad: input.cantidad, motivo: input.motivo.trim(), usuario: { id: request.identity!.user.id } as never });
+      const motivo = input.motivo.trim();
+      const movimiento = movimientoRepo.create({ producto, tipo, cantidad: input.cantidad, motivo, referencia: motivo.slice(0, 120), usuario: { id: request.identity!.user.id } as never });
       await movimientoRepo.save(movimiento);
       return { producto, movimiento };
     });

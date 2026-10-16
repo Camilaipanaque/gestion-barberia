@@ -12,6 +12,7 @@ export class MovimientoInventarioEntity {
   @Column({ type: 'enum', enum: TipoMovimientoInventario }) tipo!: TipoMovimientoInventario;
   @Column({ type: 'int', unsigned: true }) cantidad!: number;
   @Column({ type: 'varchar', length: 500, nullable: true }) motivo!: string | null;
+  @Column({ name: 'reference', type: 'varchar', length: 120, nullable: true }) referencia!: string | null;
   @ManyToOne(() => UserEntity, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'user_id' }) usuario!: UserEntity;
   @CreateDateColumn({ name: 'created_at', type: 'datetime' }) creadoEn!: Date;

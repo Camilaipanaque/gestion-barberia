@@ -27,6 +27,10 @@ export class UserEntity {
   @Column({ type: 'enum', enum: UserRole, default: UserRole.BARBER })
   role!: UserRole;
 
+  // FK normalized for the schema; role remains for backwards-compatible auth tokens.
+  @Column({ name: 'role_id', type: 'char', length: 36, nullable: true })
+  roleId!: string;
+
   @Column({ default: true })
   active!: boolean;
 
