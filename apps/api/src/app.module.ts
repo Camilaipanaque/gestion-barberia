@@ -15,6 +15,9 @@ import { CitaEntity } from './modules/agenda/infrastructure/persistence/cita.ent
 import { InventarioModule } from './modules/inventario/inventario.module';
 import { ProductoEntity } from './modules/inventario/infrastructure/persistence/producto.entity';
 import { MovimientoInventarioEntity } from './modules/inventario/infrastructure/persistence/movimiento-inventario.entity';
+import { VentasModule } from './modules/ventas/ventas.module';
+import { VentaEntity } from './modules/ventas/infrastructure/persistence/venta.entity';
+import { VentaDetalleEntity } from './modules/ventas/infrastructure/persistence/venta-detalle.entity';
 
 @Module({
   imports: [
@@ -37,6 +40,8 @@ import { MovimientoInventarioEntity } from './modules/inventario/infrastructure/
         CitaEntity,
         ProductoEntity,
         MovimientoInventarioEntity,
+        VentaEntity,
+        VentaDetalleEntity,
       ],
       synchronize: false,
     }),
@@ -44,6 +49,7 @@ import { MovimientoInventarioEntity } from './modules/inventario/infrastructure/
     ClientesModule,
     AgendaModule,
     InventarioModule,
+    VentasModule,
   ],
 })
 export class AppModule {}

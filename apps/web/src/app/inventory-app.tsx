@@ -153,7 +153,7 @@ export function InventoryApp() {
           <a href="#clientes"><span>♙</span> Clientes <small>›</small></a>
           <a href="#servicios"><span>✂</span> Servicios <small>›</small></a>
           <a className="active" href="#inventario"><span>▤</span> Inventario <small>›</small></a>
-          <a href="#ventas"><span>◫</span> Ventas <small>›</small></a>
+          <a href="/ventas"><span>◫</span> Ventas <small>›</small></a>
           <a href="#reportes"><span>⌁</span> Reportes <small>›</small></a>
         </nav>
         <div className="sidebar-bottom">

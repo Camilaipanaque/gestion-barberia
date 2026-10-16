@@ -344,6 +344,50 @@ paths:
         '403': { description: Rol sin permiso }
         '404': { description: Producto inexistente }
 
+  /ventas:
+    post:
+      tags: [ventas]
+      summary: Registrar y cobrar una venta
+      description: Administración y recepción. El servidor toma los precios actuales del catálogo, calcula el total y descuenta productos en la misma transacción. No se permite vender más stock del disponible.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CrearVentaInput' }
+      responses:
+        '201': { description: Venta registrada con ticket y detalle de artículos }
+        '400': { description: Artículos vacíos, cantidad inválida o stock insuficiente }
+        '401': { description: No autenticado }
+        '403': { description: Rol sin permiso }
+        '404': { description: Cliente, producto o servicio inexistente/inactivo }
+    get:
+      tags: [ventas]
+      summary: Consultar historial de ventas
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: desde, schema: { type: string, format: date } }
+        - { in: query, name: hasta, schema: { type: string, format: date } }
+        - { in: query, name: codigoTicket, schema: { type: string, maxLength: 40 } }
+        - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: Página de ventas con cliente, cajero y líneas vendidas }
+        '401': { description: No autenticado }
+        '403': { description: Rol sin permiso }
+  /ventas/{id}/ticket:
+    get:
+      tags: [ventas]
+      summary: Obtener los datos del ticket interno
+      description: Devuelve snapshots de los artículos para imprimir un comprobante aunque cambien los catálogos.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Ticket interno de la venta }
+        '403': { description: Rol sin permiso }
+        '404': { description: Venta inexistente }
+
   /profesionales:
     post:
       tags: [agenda]
@@ -745,3 +789,25 @@ components:
       properties:
         cantidad: { type: integer, minimum: 1 }
         motivo: { type: string, minLength: 3, maxLength: 500 }
+    MetodoPago:
+      type: string
+      enum: [efectivo, tarjeta, transferencia, yape, plin]
+    ItemVentaInput:
+      type: object
+      required: [tipo, referenciaId, cantidad]
+      properties:
+        tipo: { type: string, enum: [producto, servicio] }
+        referenciaId: { type: string, format: uuid }
+        cantidad: { type: integer, minimum: 1, maximum: 10000 }
+    CrearVentaInput:
+      type: object
+      required: [metodoPago, items]
+      properties:
+        clienteId: { type: string, format: uuid }
+        metodoPago: { $ref: '#/components/schemas/MetodoPago' }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/ItemVentaInput' }
+        notas: { type: string, maxLength: 500 }
