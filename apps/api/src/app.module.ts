@@ -18,6 +18,9 @@ import { MovimientoInventarioEntity } from './modules/inventario/infrastructure/
 import { VentasModule } from './modules/ventas/ventas.module';
 import { VentaEntity } from './modules/ventas/infrastructure/persistence/venta.entity';
 import { VentaDetalleEntity } from './modules/ventas/infrastructure/persistence/venta-detalle.entity';
+import { FidelizacionModule } from './modules/fidelizacion/fidelizacion.module';
+import { PromocionClienteEntity } from './modules/fidelizacion/infrastructure/persistence/promocion-cliente.entity';
+import { ReportesModule } from './modules/reportes/reportes.module';
 
 @Module({
   imports: [
@@ -42,6 +45,7 @@ import { VentaDetalleEntity } from './modules/ventas/infrastructure/persistence/
         MovimientoInventarioEntity,
         VentaEntity,
         VentaDetalleEntity,
+        PromocionClienteEntity,
       ],
       synchronize: false,
     }),
@@ -50,6 +54,8 @@ import { VentaDetalleEntity } from './modules/ventas/infrastructure/persistence/
     AgendaModule,
     InventarioModule,
     VentasModule,
+    FidelizacionModule,
+    ReportesModule,
   ],
 })
 export class AppModule {}

@@ -91,8 +91,8 @@ La dirección de dependencia es: `interface → application → domain`; `infras
 | `clientes`     | Datos de contacto y perfil del cliente                     | Registrar, buscar, actualizar y consultar los historiales de citas y compras  |
 | `ventas`       | Ventas, líneas, pagos, totales y anulaciones               | Abrir venta, cobrar, registrar método de pago y anular con motivo             |
 | `inventario`   | Productos, existencias y movimientos                       | Registrar entrada/salida/ajuste y avisar stock mínimo                         |
-| `fidelizacion` | Saldo de puntos, acumulación y canjes                      | Acreditar puntos y autorizar canje con reglas explícitas                      |
-| `reportes`     | Lecturas agregadas para gestión                            | Ventas por período, ocupación y ticket promedio; no escribe ni modifica datos |
+| `fidelizacion` | Clientes frecuentes y promociones personalizadas          | Detectar recurrencia por historial y registrar promociones con vigencia        |
+| `reportes`     | Lecturas agregadas para gestión                            | Citas, ventas por período, servicios realizados e inventario                   |
 | `identidad`    | Usuarios, autenticación, roles y auditoría                 | Iniciar sesión, validar permisos y registrar acciones sensibles               |
 
 Cuando un caso de uso necesita otra capacidad, llama a su fachada o a un puerto definido; no accede a tablas ajenas. Operaciones que actualizan venta, stock y puntos deben definir explícitamente su consistencia y manejo de fallos antes de implementarse.
@@ -177,15 +177,15 @@ Los tests unitarios no requieren Docker. Los tests de integración/e2e deben dec
 3. Completar catálogo de servicios, profesionales, disponibilidad y reservas en agenda.
 4. Gestionar fichas de clientes y conectar sus historiales con Agenda y Ventas mediante los contratos documentados.
 5. Implementar productos/inventario y después ventas/POS, definiendo su transacción de stock.
-6. Añadir fidelización sobre ventas confirmadas y reglas de reversión ante anulaciones.
-7. Construir reportes de solo lectura sobre datos ya estabilizados.
+6. Identificar clientes frecuentes mediante citas finalizadas y registrar promociones dirigidas.
+7. Construir reportes de solo lectura sobre citas, ventas, servicios realizados e inventario.
 8. Completar las funcionalidades web por flujos verticales y cubrir los recorridos críticos con Playwright.
 
 Este orden es una guía de dependencias, no una obligación para desarrollar toda una capa antes de mostrar funcionalidad. Es preferible entregar un flujo vertical pequeño y verificable por módulo.
 
 ## 9. Estado actual del repositorio
 
-Identidad, Clientes, Catálogo de Servicios, Profesionales/Horarios y Gestión de Citas ya tienen implementación en API y migraciones. Ventas, Inventario, Fidelización y Reportes conservan marcadores de scaffolding para su desarrollo posterior. La aplicación web está configurada con React/Vite y sus funcionalidades de negocio aún son scaffolding. La documentación diferencia expresamente código disponible de estructura prevista. Para decisiones confirmadas, consultar los ADR; para alcance y requisitos, consultar [SRS/SAD](srs-sad.md).
+Identidad, Clientes, Agenda, Inventario, Ventas, Fidelización y Reportes cuentan con módulos API y migraciones correspondientes. La aplicación web usa React/Vite y conecta las pantallas implementadas con la API mediante sesión Bearer. Para decisiones confirmadas, consultar los ADR; para alcance y requisitos, consultar [SRS/SAD](srs-sad.md).
 
 ## 10. Adaptación del árbol Laravel de referencia al stack actual
 

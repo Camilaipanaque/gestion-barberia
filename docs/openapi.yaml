@@ -20,7 +20,7 @@ tags:
   - name: inventario
     description: Productos y movimientos de stock
   - name: fidelizacion
-    description: Puntos y niveles
+    description: Clientes frecuentes y promociones
   - name: reportes
     description: Consultas de solo lectura
   - name: identidad
@@ -387,6 +387,98 @@ paths:
         '200': { description: Ticket interno de la venta }
         '403': { description: Rol sin permiso }
         '404': { description: Venta inexistente }
+
+  /fidelizacion/clientes-frecuentes:
+    get:
+      tags: [fidelizacion]
+      summary: Identificar clientes frecuentes por citas finalizadas
+      description: Cuenta las visitas completadas en el período y añade datos de compras para apoyar promociones.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: desde, schema: { type: string, format: date } }
+        - { in: query, name: hasta, schema: { type: string, format: date } }
+        - { in: query, name: minVisitas, schema: { type: integer, minimum: 1, maximum: 100, default: 3 } }
+        - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
+        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: Clientes con visitas finalizadas, última visita y ventas del período }
+        '403': { description: Rol sin permiso }
+  /fidelizacion/promociones:
+    post:
+      tags: [fidelizacion]
+      summary: Registrar una promoción asociada a un cliente
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CrearPromocionInput' }
+      responses:
+        '201': { description: Promoción creada }
+        '400': { description: Vigencia o descuento inválido }
+        '403': { description: Rol sin permiso }
+        '404': { description: Cliente inexistente o inactivo }
+    get:
+      tags: [fidelizacion]
+      summary: Consultar promociones recientes
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: clienteId, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Hasta 100 promociones con cliente y usuario que las registró }
+        '403': { description: Rol sin permiso }
+
+  /reportes/panel:
+    get:
+      tags: [reportes]
+      summary: Consultar indicadores principales del panel administrativo
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Citas de hoy, ventas del día y mes, stock y clientes frecuentes }
+        '403': { description: Rol sin permiso }
+  /reportes/citas:
+    get:
+      tags: [reportes]
+      summary: Reporte de citas por estado y día
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: desde, schema: { type: string, format: date } }
+        - { in: query, name: hasta, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Citas agregadas por estado y por día para el período }
+        '400': { description: Rango de fechas inválido }
+        '403': { description: Rol sin permiso }
+  /reportes/ventas:
+    get:
+      tags: [reportes]
+      summary: Reporte de ventas por período
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: desde, schema: { type: string, format: date } }
+        - { in: query, name: hasta, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Cantidad e importe de ventas por día y método de pago }
+        '400': { description: Rango de fechas inválido }
+        '403': { description: Rol sin permiso }
+  /reportes/servicios-realizados:
+    get:
+      tags: [reportes]
+      summary: Reporte de servicios completados
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: desde, schema: { type: string, format: date } }
+        - { in: query, name: hasta, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Cantidad, ingresos y duración promedio agrupados por servicio }
+        '403': { description: Rol sin permiso }
+  /reportes/inventario:
+    get:
+      tags: [reportes]
+      summary: Reporte del estado actual del inventario
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Cantidad de productos, unidades, valor en stock y existencias bajas }
+        '403': { description: Rol sin permiso }
 
   /profesionales:
     post:
@@ -811,3 +903,17 @@ components:
           maxItems: 100
           items: { $ref: '#/components/schemas/ItemVentaInput' }
         notas: { type: string, maxLength: 500 }
+    TipoDescuento:
+      type: string
+      enum: [porcentaje, monto_fijo]
+    CrearPromocionInput:
+      type: object
+      required: [clienteId, nombre, tipoDescuento, valorDescuento, validaDesde, validaHasta]
+      properties:
+        clienteId: { type: string, format: uuid }
+        nombre: { type: string, minLength: 2, maxLength: 120 }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
+        tipoDescuento: { $ref: '#/components/schemas/TipoDescuento' }
+        valorDescuento: { type: number, minimum: 0.01, maximum: 99999999.99, multipleOf: 0.01 }
+        validaDesde: { type: string, format: date }
+        validaHasta: { type: string, format: date }

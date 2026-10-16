@@ -154,7 +154,7 @@ export function InventoryApp() {
           <a href="#servicios"><span>✂</span> Servicios <small>›</small></a>
           <a className="active" href="#inventario"><span>▤</span> Inventario <small>›</small></a>
           <a href="/ventas"><span>◫</span> Ventas <small>›</small></a>
-          <a href="#reportes"><span>⌁</span> Reportes <small>›</small></a>
+          <a href="/reportes"><span>⌁</span> Reportes <small>›</small></a>
         </nav>
         <div className="sidebar-bottom">
           <div className="help-card"><span className="help-icon">?</span><b>¿Necesitas ayuda?</b><p>Estamos aquí para ayudarte a gestionar tu negocio.</p><button onClick={() => setMessage('Pronto podrás contactar al equipo de soporte desde aquí.')}>Centro de ayuda <span>↗</span></button></div>
