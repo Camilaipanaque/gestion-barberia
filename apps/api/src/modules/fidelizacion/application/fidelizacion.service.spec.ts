@@ -39,6 +39,9 @@ describe('FidelizacionService', () => {
       });
     expect(dataSource.query).toHaveBeenCalledTimes(2);
     expect(dataSource.query.mock.calls[0][0]).toContain("status = 'finalizada'");
+    expect(dataSource.query.mock.calls[0][0]).toContain('c.telefono AS telefono');
+    expect(dataSource.query.mock.calls[0][0]).toContain('c.activo = 1');
+    expect(dataSource.query.mock.calls[1][0]).toContain('c.activo = 1');
   });
 
   it('rechaza períodos de historial invertidos', async () => {

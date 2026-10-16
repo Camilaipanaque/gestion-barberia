@@ -23,7 +23,7 @@ export class FidelizacionService {
     const pagina = query.pagina ?? 1;
     const params = [`${desde} 00:00:00`, `${hasta} 23:59:59`, query.minVisitas ?? 3];
     const items = await this.dataSource.query(
-      `SELECT c.id, c.first_name AS nombres, c.last_name AS apellidos, c.phone AS telefono,
+      `SELECT c.id, c.first_name AS nombres, c.last_name AS apellidos, c.telefono AS telefono,
               visits.visitas, visits.ultimaVisita,
               COALESCE(sales.ventas, 0) AS ventas, COALESCE(sales.gastoTotal, 0) AS gastoTotal
        FROM clients c
@@ -38,7 +38,7 @@ export class FidelizacionService {
          FROM sales WHERE status = 'pagada' AND created_at >= ? AND created_at <= ?
          GROUP BY client_id
        ) sales ON sales.client_id = c.id
-       WHERE c.active = 1
+       WHERE c.activo = 1
        ORDER BY visits.visitas DESC, visits.ultimaVisita DESC
        LIMIT ? OFFSET ?`,
       [...params, params[0], params[1], limite, (pagina - 1) * limite],
@@ -48,7 +48,7 @@ export class FidelizacionService {
          SELECT client_id FROM appointments
          WHERE status = 'finalizada' AND starts_at >= ? AND starts_at <= ?
          GROUP BY client_id HAVING COUNT(*) >= ?
-       ) frequent JOIN clients c ON c.id = frequent.client_id WHERE c.active = 1`,
+       ) frequent JOIN clients c ON c.id = frequent.client_id WHERE c.activo = 1`,
       params,
     );
     const total = Number(count.total);
