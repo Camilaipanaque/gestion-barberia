@@ -1,4 +1,6 @@
-import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { saveProductPhoto } from '../../application/product-photos';
 import { AuthGuard, AuthenticatedRequest } from '../../../identidad/interface/http/auth.guard';
 import { RolesGuard } from '../../../identidad/interface/http/roles.guard';
 import { Roles } from '../../../identidad/interface/http/roles.decorator';
@@ -32,6 +34,14 @@ export class InventarioController {
   actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() body: ActualizarProductoDto) {
     if (!Object.keys(body).length) throw new BadRequestException('Envía al menos un dato para actualizar.');
     return this.inventario.actualizar(id, body);
+  }
+
+  @Post('productos/:id/imagen') @Roles(UserRole.ADMIN, UserRole.RECEPTION)
+  @UseInterceptors(FileInterceptor('imagen', {limits:{fileSize:5*1024*1024,files:1,fields:0}}))
+  async subirImagen(@Param('id', ParseUUIDPipe) id:string, @UploadedFile() file: {buffer:Buffer;size:number}) {
+    await this.inventario.obtener(id);
+    const photo=await saveProductPhoto(id, file);
+    return this.inventario.actualizar(id,photo);
   }
 
   @Post('productos/:id/entradas') @Roles(UserRole.ADMIN, UserRole.RECEPTION)

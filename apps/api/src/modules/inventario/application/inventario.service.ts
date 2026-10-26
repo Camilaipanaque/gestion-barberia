@@ -21,7 +21,7 @@ export class InventarioService {
   async crear(input: CrearProductoDto) {
     const sku = input.sku.trim();
     if (await this.productos.findOne({ where: { sku } })) throw new ConflictException('Ya existe un producto con ese SKU.');
-    const producto = this.productos.create({ sku, nombre: input.nombre.trim(), descripcion: input.descripcion?.trim() || null, categoria: input.categoria?.trim() || 'general', precio: input.precio.toFixed(2), stockMinimo: input.stockMinimo ?? 0 });
+    const producto = this.productos.create({ sku, nombre: input.nombre.trim(), marca:input.marca?.trim()||null, descripcion: input.descripcion?.trim() || null, imagen:null, categoria: input.categoria?.trim() || 'general', precio: input.precio.toFixed(2), stockMinimo: input.stockMinimo ?? 0, activo: input.activo ?? true });
     return this.productos.save(producto);
   }
 
@@ -32,6 +32,13 @@ export class InventarioService {
     if (query.bajoStock) qb.andWhere('p.stock <= p.stockMinimo');
     const [items, total] = await qb.orderBy('p.nombre', 'ASC').skip(((query.pagina ?? 1) - 1) * (query.limite ?? 20)).take(query.limite ?? 20).getManyAndCount();
     return { items, pagina: query.pagina ?? 1, limite: query.limite ?? 20, total, paginas: Math.ceil(total / (query.limite ?? 20)) };
+  }
+
+  async reservasPendientes(ids:string[]) {
+    if(!ids.length)return new Map<string,number>();
+    const placeholders=ids.map(()=>'?').join(',');
+    const rows=await this.dataSource.query(`SELECT si.product_id AS productId, SUM(si.quantity) AS reserved FROM sale_items si JOIN sales s ON s.id=si.sale_id WHERE s.status='pendiente' AND si.item_type='producto' AND si.product_id IN (${placeholders}) GROUP BY si.product_id`,ids) as Array<{productId:string;reserved:string|number}>;
+    return new Map(rows.map(row=>[row.productId,Number(row.reserved)]));
   }
 
   async obtener(id: string) {
@@ -50,7 +57,13 @@ export class InventarioService {
       producto.sku = sku;
     }
     if (input.nombre !== undefined) producto.nombre = input.nombre.trim();
+    if (input.marca !== undefined) producto.marca = input.marca?.trim()||null;
     if (input.descripcion !== undefined) producto.descripcion = input.descripcion?.trim() || null;
+    if (input.imagen !== undefined) {
+      const expected=`/api/publico/productos/${id}/imagen`;
+      if(input.imagen!==null&&input.imagen!==expected)throw new BadRequestException('La imagen debe pertenecer a este producto.');
+      producto.imagen = input.imagen;
+    }
     if (input.categoria !== undefined) producto.categoria = input.categoria.trim();
     if (input.precio !== undefined) producto.precio = input.precio.toFixed(2);
     if (input.stockMinimo !== undefined) producto.stockMinimo = input.stockMinimo;
@@ -70,8 +83,8 @@ export class InventarioService {
   private async registrarMovimiento(id: string, input: MovimientoInventarioDto, request: AuthenticatedRequest, tipo: TipoMovimientoInventario) {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(ProductoEntity);
-      const producto = await repo.findOne({ where: { id, activo: true }, lock: { mode: 'pessimistic_write' } });
-      if (!producto) throw new NotFoundException('No se encontró un producto activo.');
+      const producto = await repo.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
+      if (!producto) throw new NotFoundException('No se encontró el producto.');
       if (tipo === TipoMovimientoInventario.SALIDA && producto.stock < input.cantidad) throw new BadRequestException('La salida supera el stock disponible.');
       producto.stock += tipo === TipoMovimientoInventario.ENTRADA ? input.cantidad : -input.cantidad;
       await repo.save(producto);

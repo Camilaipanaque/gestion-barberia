@@ -1,31 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
+import './inventory-store.css';
+import './inventory-photo-pending.css';
 
 type Product = {
   id: string;
   sku: string;
   nombre: string;
+  marca?: string | null;
   descripcion?: string | null;
   categoria?: string;
   precio: number | string;
   stock: number;
   stockMinimo: number;
   activo?: boolean;
+  imagen?: string | null;
 };
 
 type Dialog = 'login' | 'create' | 'edit' | 'entrada' | 'salida' | null;
 
-const demoProducts: Product[] = [
-  { id: 'demo-1', sku: 'BEL-001', nombre: 'Cera modeladora', descripcion: 'Fijación media · acabado mate', precio: 35.9, stock: 18, stockMinimo: 5 },
-  { id: 'demo-2', sku: 'BEL-002', nombre: 'Aceite para barba', descripcion: 'Hidratación con aroma a cedro', precio: 42, stock: 4, stockMinimo: 6 },
-  { id: 'demo-3', sku: 'BEL-003', nombre: 'Shampoo revitalizante', descripcion: 'Limpieza suave · 250 ml', precio: 52.5, stock: 12, stockMinimo: 4 },
-  { id: 'BEL-004', sku: 'BEL-004', nombre: 'Polvo texturizador', descripcion: 'Volumen ligero · 20 g', precio: 48, stock: 2, stockMinimo: 5 },
-  { id: 'BEL-005', sku: 'BEL-005', nombre: 'Bálsamo para barba', descripcion: 'Control y suavidad', precio: 39.9, stock: 9, stockMinimo: 3 },
-];
+function InventoryPhoto({product}:{product:Product}) {
+  const [pending,setPending]=useState(!product.imagen);
+  useEffect(()=>setPending(!product.imagen),[product.id,product.imagen]);
+  return pending?<span className="product-thumb product-thumb-pending">Imagen pendiente</span>:<img className="product-thumb" src={product.imagen!} alt={product.nombre} onError={()=>setPending(true)}/>;
+}
 
 const currency = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
 
 export function InventoryApp() {
-  const [products, setProducts] = useState<Product[]>(demoProducts);
+  const [products, setProducts] = useState<Product[]>([]);
   const [token, setToken] = useState(() => localStorage.getItem('barbers-token') ?? '');
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -43,7 +45,7 @@ export function InventoryApp() {
       });
       if (!response.ok) throw new Error(response.status === 401 ? 'La sesión venció. Inicia sesión otra vez.' : 'No se pudo cargar inventario. Verifica que el backend y la migración estén activos.');
       const data = await response.json() as { items: Product[] };
-      setProducts(data.items);
+      setProducts(data.items.map(product=>({...product,imagen:product.imagen??null})));
       setConnected(true);
       setMessage('');
     } catch (error) {
@@ -67,6 +69,19 @@ export function InventoryApp() {
   const lowStockCount = products.filter((product) => product.stock <= product.stockMinimo).length;
   const totalUnits = products.reduce((sum, product) => sum + product.stock, 0);
   const inventoryValue = products.reduce((sum, product) => sum + Number(product.precio) * product.stock, 0);
+
+  const exportProducts = () => {
+    const columns = ['sku', 'nombre', 'descripcion', 'categoria', 'precio', 'stock', 'stockMinimo', 'estado'];
+    const escape = (value: string | number | null | undefined) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+    const lines = [columns.join(','), ...visibleProducts.map((product) => [product.sku, product.nombre, product.descripcion, product.categoria, product.precio, product.stock, product.stockMinimo, product.activo === false ? 'inactivo' : 'activo'].map(escape).join(','))];
+    const url = URL.createObjectURL(new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'inventario-barbers-camila.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+    setMessage(`${visibleProducts.length} productos exportados en CSV.`);
+  };
 
   const openDialog = (kind: Exclude<Dialog, null>, product?: Product) => {
     if (!connected && kind !== 'login') {
@@ -112,7 +127,7 @@ export function InventoryApp() {
       : isEdit ? `/api/inventario/productos/${selected?.id}` : '/api/inventario/productos';
     const payload = isMovement
       ? { cantidad: Number(form.get('cantidad')), motivo: String(form.get('motivo') ?? '') }
-      : { sku: form.get('sku'), nombre: form.get('nombre'), descripcion: form.get('descripcion') || null, categoria: form.get('categoria') || 'general', precio: Number(form.get('precio')), stockMinimo: Number(form.get('stockMinimo') || 0) };
+      : { sku: form.get('sku'), nombre: form.get('nombre'), marca:form.get('marca')||null, descripcion: form.get('descripcion') || null, categoria: form.get('categoria') || 'general', precio: Number(form.get('precio')), stockMinimo: Number(form.get('stockMinimo') || 0), activo:form.get('activo')==='on' };
     setLoading(true);
     try {
       const response = await fetch(path, {
@@ -120,8 +135,17 @@ export function InventoryApp() {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const result = await response.json() as { message?: string };
+      const result = await response.json() as { message?: string; id?: string };
       if (!response.ok) throw new Error(result.message ?? 'No se pudo guardar el cambio.');
+      const photo=form.get('fotografia');
+      const productId=selected?.id??result.id;
+      if (!isMovement && productId && photo instanceof File && photo.size) {
+        if(photo.size>5*1024*1024)throw new Error('La fotografía supera el límite de 5 MB. El producto quedó guardado; edítalo para subir una foto válida.');
+        const upload=new FormData(); upload.append('imagen',photo);
+        const uploaded=await fetch(`/api/inventario/productos/${productId}/imagen`,{method:'POST',headers:{Authorization:`Bearer ${token}`},body:upload});
+        const photoResult=await uploaded.json() as {message?:string};
+        if(!uploaded.ok)throw new Error(photoResult.message??'El producto se guardó, pero no se pudo subir su fotografía.');
+      }
       setDialog(null);
       await refresh(token);
       setMessage(dialog === 'create' ? 'Producto registrado.' : isEdit ? 'Producto actualizado.' : 'Movimiento de stock registrado.');
@@ -136,14 +160,14 @@ export function InventoryApp() {
     localStorage.removeItem('barbers-token');
     setToken('');
     setConnected(false);
-    setProducts(demoProducts);
+    setProducts([]);
     setMessage('Vista previa local. Inicia sesión para ver los datos reales.');
   };
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#inicio" aria-label="Barbers Camila inicio">
+        <a className="brand" href="/admin" aria-label="Ir al panel de administración de Barbers Camila">
           <span className="brand-mark">B<span>.</span></span>
           <span className="brand-name">BARBERS <b>CAMILA</b></span>
         </a>
@@ -151,25 +175,25 @@ export function InventoryApp() {
         <div className="workspace-card"><span className="workspace-icon">✦</span><span><b>Camila Studio</b><small>Local principal</small></span><span className="chevron">⌄</span></div>
         <div className="nav-label">GESTIÓN</div>
         <nav className="side-nav">
-          <a href="#agenda"><span>▦</span> Agenda <small>›</small></a>
-          <a href="#clientes"><span>♙</span> Clientes <small>›</small></a>
-          <a href="#servicios"><span>✂</span> Servicios <small>›</small></a>
+          <a href="/agenda"><span>▦</span> Agenda <small>›</small></a>
+          <a href="/clientes"><span>♙</span> Clientes <small>›</small></a>
+          <a href="/servicios"><span>✂</span> Servicios <small>›</small></a>
           <a className="active" href="#inventario"><span>▤</span> Inventario <small>›</small></a>
           <a href="/ventas"><span>◫</span> Ventas <small>›</small></a>
           <a href="/reportes"><span>⌁</span> Reportes <small>›</small></a>
         </nav>
         <div className="sidebar-bottom">
-          <div className="help-card"><span className="help-icon">?</span><b>¿Necesitas ayuda?</b><p>Estamos aquí para ayudarte a gestionar tu negocio.</p><button onClick={() => setMessage('Pronto podrás contactar al equipo de soporte desde aquí.')}>Centro de ayuda <span>↗</span></button></div>
-          <div className="profile"><div className="avatar">C</div><div><b>Camila</b><small>Administradora</small></div><button aria-label="Opciones de perfil">•••</button></div>
+          <div className="help-card"><span className="help-icon">?</span><b>¿Necesitas ayuda?</b><p>Estamos aquí para ayudarte a gestionar tu negocio.</p><button onClick={() => setMessage('Ayuda de inventario: usa “Nuevo producto” para ampliar el catálogo y los botones + / − de cada fila para registrar movimientos.')} >Centro de ayuda <span>↗</span></button></div>
+          <div className="profile"><div className="avatar">C</div><a className="profile-details" href="/perfil"><b>Camila</b><small>Administradora · Mi perfil</small></a><button aria-label="Abrir perfil de Camila administradora" title="Abrir mi perfil" onClick={() => { window.location.href = '/perfil'; }}>•••</button></div>
         </div>
       </aside>
 
       <main className="main-content" id="inventario">
         <header className="topbar">
           <div className="breadcrumb">Gestión <span>/</span> <b>Inventario</b></div>
-          <div className="top-actions"><button className="icon-button" aria-label="Notificaciones">♧<i /></button><div className="top-divider" />
+          <div className="top-actions"><button className="icon-button" aria-label="Notificaciones de stock bajo" title="Ver productos con stock bajo" onClick={() => { setFilter('bajo'); setMessage(`${lowStockCount} productos están en o bajo su stock mínimo.`); }}>♧<i /></button><div className="top-divider" />
             {connected ? <button className="connection-button connected" onClick={signOut}><i /> API conectada <span>⌄</span></button> : <button className="connection-button" onClick={() => openDialog('login')}><i /> Conectar API <span>↗</span></button>}
-            <div className="avatar top-avatar">C</div>
+            <button className="avatar top-avatar" aria-label="Abrir mi perfil" title="Mi perfil" onClick={() => { window.location.href = '/perfil'; }}>C</button>
           </div>
         </header>
 
@@ -179,7 +203,7 @@ export function InventoryApp() {
             <button className="primary-button" onClick={() => openDialog('create')}><span>＋</span> Nuevo producto</button>
           </div>
 
-          {!connected && <div className="preview-banner"><span className="preview-dot" /><div><b>Estás viendo una vista previa</b><small>Los datos son de ejemplo. Inicia sesión para consultar y actualizar tu inventario.</small></div><button onClick={() => openDialog('login')}>Conectar con mi cuenta <span>→</span></button></div>}
+          {!connected && <div className="preview-banner"><span className="preview-dot" /><div><b>Conecta tu inventario</b><small>Inicia sesión para consultar los productos reales registrados en MySQL.</small></div><button onClick={() => openDialog('login')}>Conectar con mi cuenta <span>→</span></button></div>}
           {message && <div className="notice"><span>ⓘ</span>{message}<button onClick={() => setMessage('')} aria-label="Cerrar aviso">×</button></div>}
 
           <section className="metrics-grid" aria-label="Resumen del inventario">
@@ -190,7 +214,7 @@ export function InventoryApp() {
           </section>
 
           <section className="inventory-panel">
-            <div className="panel-heading"><div><h2>Catálogo de productos</h2><p>Administra tus productos y mantén tus existencias al día.</p></div><button className="export-button" onClick={() => setMessage('La exportación estará disponible próximamente.')}><span>⇩</span> Exportar</button></div>
+            <div className="panel-heading"><div><h2>Catálogo de productos</h2><p>Administra tus productos y mantén tus existencias al día.</p></div><button className="export-button" onClick={exportProducts}><span>⇩</span> Exportar CSV</button></div>
             <div className="table-toolbar"><div className="tabs"><button className={filter === 'todos' ? 'selected' : ''} onClick={() => setFilter('todos')}>Todos <span>{products.length}</span></button><button className={filter === 'bajo' ? 'selected' : ''} onClick={() => setFilter('bajo')}>Stock bajo <span className="tab-alert">{lowStockCount}</span></button></div>
               <label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar producto o SKU..." /><kbd>⌘ K</kbd></label>
               <button className="filter-button" onClick={() => setFilter(filter === 'todos' ? 'bajo' : 'todos')}>☷ <span>Filtros</span></button>
@@ -198,7 +222,7 @@ export function InventoryApp() {
             <div className="table-scroll"><table><thead><tr><th><input type="checkbox" aria-label="Seleccionar todos" /></th><th>PRODUCTO <span>↕</span></th><th>SKU <span>↕</span></th><th>PRECIO <span>↕</span></th><th>STOCK DISPONIBLE <span>↕</span></th><th>ESTADO</th><th /></tr></thead>
               <tbody>{visibleProducts.map((product, index) => {
                 const low = product.stock <= product.stockMinimo;
-                return <tr key={product.id}><td><input type="checkbox" aria-label={`Seleccionar ${product.nombre}`} /></td><td><div className="product-cell"><div className={`product-thumb product-thumb-${index % 5}`}>{['✳', '◉', '✦', '◌', '✺'][index % 5]}</div><div><b>{product.nombre}</b><small>{product.descripcion || 'Producto de belleza'}</small></div></div></td><td className="sku-cell">{product.sku}</td><td className="price-cell">{currency.format(Number(product.precio))}</td><td><div className="stock-cell"><b>{product.stock} <small>unid.</small></b><div className="stock-track"><i className={low ? 'low' : ''} style={{ width: `${Math.min(100, Math.max(12, product.stock * 5))}%` }} /></div></div></td><td><span className={`status-pill ${low ? 'low-status' : 'good-status'}`}><i />{low ? 'Stock bajo' : 'Disponible'}</span></td><td><div className="row-actions"><button title="Editar producto" aria-label={`Editar ${product.nombre}`} onClick={() => openDialog('edit', product)}>✎</button><button title="Registrar entrada" onClick={() => openDialog('entrada', product)}>＋</button><button title="Registrar salida" onClick={() => openDialog('salida', product)}>−</button></div></td></tr>;
+                return <tr key={product.id}><td><input type="checkbox" aria-label={`Seleccionar ${product.nombre}`} /></td><td><div className="product-cell"><InventoryPhoto product={product}/><div><b>{product.nombre}</b><small>{product.marca?`${product.marca} · `:''}{product.descripcion || 'Descripción pendiente'}</small></div></div></td><td className="sku-cell">{product.sku}</td><td className="price-cell">{currency.format(Number(product.precio))}</td><td><div className="stock-cell"><b>{product.stock} <small>unid.</small></b><div className="stock-track"><i className={low ? 'low' : ''} style={{ width: `${Math.min(100, Math.max(12, product.stock * 5))}%` }} /></div></div></td><td><span className={`status-pill ${product.activo===false?'low-status':low?'low-status':'good-status'}`}><i />{product.activo===false?'Inactivo':low ? 'Stock bajo' : 'Disponible'}</span></td><td><div className="row-actions"><button title="Editar producto" aria-label={`Editar ${product.nombre}`} onClick={() => openDialog('edit', product)}>✎</button><button title="Registrar entrada de stock" aria-label={`Registrar entrada de stock de ${product.nombre}`} onClick={() => openDialog('entrada', product)}>＋</button><button title="Registrar salida de stock" aria-label={`Registrar salida de stock de ${product.nombre}`} onClick={() => openDialog('salida', product)}>−</button></div></td></tr>;
               })}</tbody></table></div>
             {visibleProducts.length === 0 && <div className="empty-state"><span>⌕</span><b>No encontramos productos</b><p>Prueba con otro nombre o cambia el filtro.</p></div>}
             <footer className="table-footer"><span>Mostrando <b>{visibleProducts.length ? 1 : 0}–{visibleProducts.length}</b> de <b>{visibleProducts.length}</b> productos</span><div><button disabled>← Anterior</button><button className="page-number">1</button><button disabled>Siguiente →</button></div></footer>
@@ -230,16 +254,19 @@ export function InventoryApp() {
         </> : <>
           <div className="modal-icon">{dialog === 'edit' ? '✎' : '＋'}</div><div className="modal-kicker">INVENTARIO</div>
           <h2>{dialog === 'edit' ? 'Editar producto' : 'Nuevo producto'}</h2>
-          <p>{dialog === 'edit' ? 'Actualiza la información, el precio y el stock mínimo del producto.' : 'Añade un producto al catálogo. El stock inicial comienza en cero.'}</p>
+          <p>{dialog === 'edit' ? 'Actualiza los datos y el estado. Ajusta existencias con entradas y salidas para conservar su historial.' : 'Registra los datos reales del producto. El stock comienza en cero; luego registra la entrada inicial.'}</p>
           <form onSubmit={submitAction}>
-            <label>SKU<input name="sku" placeholder="BEL-006" defaultValue={dialog === 'edit' ? selected?.sku : ''} required maxLength={60} /></label>
+            <label>SKU<input name="sku" placeholder="SKU interno del producto" defaultValue={dialog === 'edit' ? selected?.sku : ''} required maxLength={60} /><small>Usa el SKU real del producto. Los códigos DEMO- se reservan para datos de prueba y no se publican en la tienda.</small></label>
             <label>Nombre del producto<input name="nombre" placeholder="Nombre del producto" defaultValue={dialog === 'edit' ? selected?.nombre : ''} required minLength={2} maxLength={120} /></label>
+            <label>Marca<input name="marca" list="barbers-product-brands" placeholder="Selecciona o escribe una marca" maxLength={120} defaultValue={dialog==='edit'?selected?.marca??'':''} /><datalist id="barbers-product-brands"><option value="Ésika"/><option value="L'Bel"/><option value="Cyzone"/></datalist></label>
             <label>Descripción <small>(opcional)</small><input name="descripcion" placeholder="Detalle breve del producto" defaultValue={dialog === 'edit' ? selected?.descripcion ?? '' : ''} maxLength={1000} /></label>
-            <label>Categoría<input name="categoria" placeholder="cabello, barba…" defaultValue={dialog === 'edit' ? selected?.categoria ?? 'general' : ''} maxLength={80} /></label>
+            <label>Categoría<input name="categoria" list="barbers-product-categories" placeholder="Selecciona o escribe una categoría" defaultValue={dialog === 'edit' ? selected?.categoria ?? 'general' : ''} maxLength={80} /><datalist id="barbers-product-categories"><option value="Champú"/><option value="Acondicionador"/><option value="Perfume"/><option value="Esmalte"/><option value="Labial"/><option value="Cera para cabello"/><option value="Aceite para barba"/></datalist></label>
             <div className="form-row">
               <label>Precio (S/)<input name="precio" type="number" step="0.01" min="0.01" defaultValue={dialog === 'edit' ? selected?.precio : ''} required /></label>
               <label>Stock mínimo<input name="stockMinimo" type="number" min="0" defaultValue={dialog === 'edit' ? selected?.stockMinimo : 0} /></label>
             </div>
+            <label>Fotografía<input name="fotografia" type="file" accept="image/jpeg,image/png,image/webp" /><small>JPG, PNG o WEBP, hasta 5 MB. La tienda mostrará una fotografía ilustrativa hasta que subas la fotografía real.</small></label>
+            <label className="inventory-active-check"><input type="checkbox" name="activo" defaultChecked={dialog==='create'||selected?.activo!==false}/> Producto activo y visible en la tienda</label>
             <button className="primary-button full-button" disabled={loading}>{loading ? 'Guardando…' : dialog === 'edit' ? 'Guardar cambios' : 'Registrar producto'} <span>→</span></button>
           </form>
         </>}

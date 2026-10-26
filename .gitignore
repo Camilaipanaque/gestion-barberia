@@ -35,3 +35,7 @@ blob-report/
 
 # Datos locales (Docker)
 infrastructure/docker/data/
+
+# Fotografías subidas desde administración (respaldar como datos persistentes)
+apps/api/uploads/
+apps/api/uploads/product-photos/
