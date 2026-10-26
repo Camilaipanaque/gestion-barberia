@@ -1,0 +1,33 @@
+/* Global contact control: below every existing modal, above ordinary page content. */
+#root .whatsapp-dock {
+  position: fixed;
+  right: calc(20px + env(safe-area-inset-right, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px) + var(--whatsapp-lift, 0px));
+  width: 58px;
+  height: 58px;
+  z-index: 3;
+}
+#root .whatsapp-dock .whatsapp-button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  border: 1px solid #ffffff70;
+  border-radius: 50%;
+  background: #25d366;
+  box-shadow: 0 6px 22px #00000055;
+  text-decoration: none;
+  cursor: pointer;
+  transition: box-shadow .2s ease;
+}
+#root .whatsapp-dock .whatsapp-button img { display: block; width: 32px; height: 32px; }
+#root .whatsapp-dock .whatsapp-button:hover { box-shadow: 0 6px 28px #25d36650; }
+#root .whatsapp-dock .whatsapp-button:focus-visible { outline: 3px solid #c4adff; outline-offset: 5px; }
+#root .whatsapp-dock .whatsapp-button:disabled { opacity: 1; cursor: not-allowed; }
+@media (max-width: 600px) {
+  #root .whatsapp-dock { width: 52px; height: 52px; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px) + var(--whatsapp-lift, 0px)); }
+  #root .whatsapp-dock .whatsapp-button { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { #root .whatsapp-dock .whatsapp-button { transition: none; } }
+@media print { #root .whatsapp-dock { display: none !important; } }

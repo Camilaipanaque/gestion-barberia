@@ -1,0 +1,33 @@
+.haircut-catalog { padding: clamp(40px, 7vw, 90px) max(20px, calc((100% - 1200px) / 2)); background: #0b090f; color: #eee9f5; scroll-margin-top: 90px; }
+.haircut-catalog h2 { color: #c6a3ef; font-size: clamp(28px, 4vw, 44px); margin: 12px 0; }
+.haircut-catalog > p { color: #bcb4c8; }
+.haircut-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0; }
+.haircut-filters button, .haircut-catalog button { font: inherit; cursor: pointer; border: 1px solid #796195; border-radius: 12px; padding: 12px 20px; background: #191320; color: #ddc4fa; }
+.haircut-filters button[aria-pressed="true"] { background: #b992e7; color: #150e1d; }
+.haircut-catalog button:focus-visible { outline: 3px solid #67e4a4; outline-offset: 4px; }
+.haircut-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.haircut-card { overflow: hidden; border-radius: 22px; background: #15111c; border: 1px solid #392b49; box-shadow: 0 12px 32px #0004; transition: transform .2s, border-color .2s; }
+.haircut-card:hover { transform: translateY(-4px); border-color: #bd94ec; }
+.haircut-photo { aspect-ratio: 6 / 7; overflow: hidden; }
+.haircut-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.haircut-photo-pending { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: linear-gradient(145deg,#271a36,#100d16); color: #c8a7ed; }
+.haircut-photo-pending span { font-size: 40px; }
+.haircut-card-body { padding: 24px; }
+.haircut-card h3 { color: #e0c5ff; margin: 0; font-size: 23px; overflow-wrap: anywhere; }
+.haircut-card p { color: #bcb4c8; line-height: 1.6; overflow-wrap: anywhere; }
+.haircut-card strong { display: block; font-size: 24px; margin: 20px 0; }
+.haircut-card button { width: 100%; background: #63df9c; color: #07150d; border-color: #63df9c; display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+.haircut-empty { padding: 32px 20px; border: 1px dashed #645073; border-radius: 18px; }
+.haircut-card .haircut-photo-button { display: block; padding: 0; border: 0; border-radius: 0; background: #15111c; }
+.haircut-card .haircut-details-button { background: transparent; color: #d9b9ff; border-color: #796195; justify-content: center; margin-bottom: 12px; }
+.haircut-audience { display: block; color: #c4a3e8; font-size: 13px; margin: 12px 0; }
+.catalog-dialog { width: min(560px, calc(100% - 32px)); max-height: 90dvh; box-sizing: border-box; padding: 0; border: 1px solid #796195; border-radius: 22px; background: #15111c; color: #eee9f5; overflow: auto; }
+.catalog-dialog::backdrop { background: #000b; backdrop-filter: blur(4px); }
+.catalog-dialog-body { padding: 26px; position: relative; overflow-wrap: anywhere; }
+.catalog-dialog .catalog-dialog-close { position: absolute; top: 12px; right: 12px; padding: 8px 14px; font-size: 24px; background: #191320; color: #ddc4fa; z-index: 1; }
+.catalog-dialog .haircut-photo { max-height: 360px; border-radius: 14px; }
+.catalog-dialog strong { display: block; font-size: 26px; margin: 20px 0; }
+.catalog-dialog p { line-height: 1.65; white-space: pre-wrap; }
+@media (max-width: 900px) { .haircut-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 560px) { .haircut-grid { grid-template-columns: minmax(0,1fr); } .haircut-filters button { flex: 1; padding: 12px; } }
+@media (prefers-reduced-motion: reduce) { .haircut-card { transition: none; } .haircut-card:hover { transform: none; } }

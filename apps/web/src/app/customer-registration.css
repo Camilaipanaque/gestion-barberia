@@ -1,0 +1,9 @@
+#root .customer-password-field { display: grid; gap: 7px; }
+#root .customer-password-field > label { margin: 0; }
+#root .customer-password-field > div { position: relative; }
+#root .customer-password-field input { padding-right: 78px; }
+#root .customer-password-field button { position: absolute; right: 5px; top: 4px; bottom: 4px; min-width: 66px; border: 1px solid var(--bc-line); border-radius: 5px; background: var(--bc-lilac-soft); color: var(--bc-lilac); font-size: 11px; cursor: pointer; }
+#root .customer-password-field > small, #root #registration-dni-note { font-size: 10px; line-height: 1.5; color: var(--bc-muted); }
+#root .customer-registration-success { position: relative; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 14px; max-width: 1100px; margin: 16px auto; padding: 14px 20px; border: 1px solid #66df9b70; border-radius: 10px; background: #12251c; color: var(--bc-green); font-size: 14px; }
+#root .customer-registration-success button { border: 0; min-width: 32px; min-height: 32px; background: transparent; color: var(--bc-green); font-size: 22px; cursor: pointer; }
+@media (max-width: 700px) { #root .customer-registration-success { margin: 12px 20px; font-size: 12px; padding: 12px 14px; } }

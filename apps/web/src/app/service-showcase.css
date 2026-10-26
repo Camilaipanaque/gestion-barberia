@@ -1,0 +1,56 @@
+/* Scoped to the customer homepage; no administrative layout changes. */
+#root .customer-home .home-featured-services { max-width: 1152px; margin: 0 auto; padding: 34px 48px 70px; }
+#root .customer-home .showcase-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+#root .customer-home .showcase-heading h2 { margin: 12px 0 0; font-size: clamp(26px, 3vw, 36px); line-height: 1.2; letter-spacing: -1px; }
+#root .customer-home .showcase-heading > a { flex-shrink: 0; color: var(--bc-lilac); font-size: 12px; text-underline-offset: 5px; }
+#root .customer-home .showcase-featured-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+#root .customer-home .showcase-featured-card { position: relative; isolation: isolate; overflow: hidden; border: 1px solid #514064; border-radius: 18px; background: var(--bc-surface); box-shadow: 0 12px 32px #00000033; }
+#root .customer-home .showcase-photo { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: #211b2e; }
+#root .customer-home .showcase-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transition: transform .45s ease; }
+#root .customer-home .showcase-photo-caballeros img { object-position: center 35%; }
+#root .customer-home .showcase-photo-damas img { object-position: center 38%; }
+#root .customer-home .showcase-photo-ninos img { object-position: center bottom; }
+#root .customer-home .showcase-featured-card .showcase-photo { aspect-ratio: 4 / 5; }
+#root .customer-home .showcase-featured-card::after { content: ''; position: absolute; inset: 35% 0 0; background: linear-gradient(transparent, #09090cee); pointer-events: none; }
+#root .customer-home .showcase-featured-copy { position: absolute; bottom: 0; inset-inline: 0; padding: 24px; z-index: 1; }
+#root .customer-home .showcase-featured-copy > small { font-size: 9px; letter-spacing: 2px; color: #e1d3ff; }
+#root .customer-home .showcase-featured-copy h3 { font-size: 24px; line-height: 1.25; margin: 12px 0 16px; color: #ffffff; text-shadow: 0 2px 12px #00000080; }
+#root .customer-home .showcase-featured-copy a { display: inline-flex; align-items: center; gap: 18px; color: var(--bc-green); font-size: 12px; font-weight: 700; min-height: 44px; text-underline-offset: 5px; }
+#root .customer-home .showcase-services-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+#root .customer-home .showcase-service-card { min-width: 0; overflow: hidden; border: 1px solid var(--bc-line); border-radius: 16px; background: var(--bc-surface); box-shadow: 0 8px 24px #00000026; transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; scroll-margin-top: 28px; }
+#root .customer-home .showcase-service-copy { display: flex; flex-direction: column; align-items: flex-start; padding: 24px; min-height: 222px; }
+#root .customer-home .showcase-service-copy h3 { margin: 0 0 12px; font-size: 20px; line-height: 1.35; letter-spacing: -.5px; }
+#root .customer-home .showcase-service-copy p { margin: 0 0 22px; font-size: 13px; line-height: 1.7; }
+#root .customer-home .showcase-service-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: auto; min-height: 44px; padding: 11px 15px; background: var(--bc-green); border: 1px solid var(--bc-green); border-radius: 7px; color: #082015; font-size: 12px; font-weight: 700; text-decoration: none; transition: background .2s; }
+#root .customer-home .showcase-service-link:hover { background: #8becb5; }
+#root .customer-home .showcase-photo-note { font-size: 11px; line-height: 1.8; margin: 22px 0 38px; }
+#root .customer-home .showcase-photo-note a { color: var(--bc-lilac); text-underline-offset: 4px; }
+#root .customer-home .showcase-catalog-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 10px 0 24px; scroll-margin-top: 28px; }
+#root .customer-home .showcase-catalog-heading .home-catalog-heading { margin: 0; }
+#root .customer-home .showcase-catalog-heading h3 { margin: 12px 0 0; font-size: 22px; }
+#root .customer-home .showcase-photo-missing { display: grid; align-content: center; justify-items: center; gap: 12px; height: 100%; min-height: 220px; background: linear-gradient(135deg, #292239, #141419); color: var(--bc-lilac); }
+#root .customer-home .showcase-photo-missing > span { font-size: 40px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #root .customer-home .showcase-service-card:hover, #root .customer-home .showcase-service-card:focus-within { transform: translateY(-4px); border-color: #9479bc; box-shadow: 0 18px 40px #00000040; }
+  #root .customer-home .showcase-service-card:hover img, #root .customer-home .showcase-featured-card:hover img { transform: scale(1.035); }
+}
+@media (max-width: 950px) {
+  #root .customer-home .showcase-services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  #root .customer-home .showcase-featured-grid { gap: 14px; }
+  #root .customer-home .showcase-featured-copy { padding: 18px; }
+  #root .customer-home .showcase-featured-copy h3 { font-size: 20px; }
+}
+@media (max-width: 700px) {
+  #root .customer-home .home-featured-services { padding: 12px 22px 48px; }
+  #root .customer-home .showcase-heading { align-items: flex-start; flex-direction: column; gap: 16px; }
+  #root .customer-home .showcase-featured-grid { grid-template-columns: 1fr; gap: 18px; }
+  #root .customer-home .showcase-featured-card .showcase-photo { aspect-ratio: 4 / 3; }
+  #root .customer-home .showcase-featured-copy { padding: 22px; }
+  #root .customer-home .showcase-featured-copy h3 { font-size: 25px; }
+  #root .customer-home .showcase-services-grid { grid-template-columns: 1fr; gap: 20px; }
+  #root .customer-home .showcase-service-copy { min-height: 205px; padding: 22px; }
+  #root .customer-home .showcase-catalog-heading { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .customer-home .showcase-photo img, #root .customer-home .showcase-service-card { transition: none; }
+}

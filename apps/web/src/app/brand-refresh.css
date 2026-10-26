@@ -1,0 +1,95 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --joy-ink: #272342;
+  --joy-muted: #77748d;
+  --joy-paper: #fffaf4;
+  --joy-purple: #5b35d5;
+  --joy-coral: #f27768;
+  --joy-teal: #39b9a6;
+  --joy-yellow: #f6c85f;
+  --joy-line: #eee9f4;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--joy-ink);
+}
+
+body { background: var(--joy-paper); }
+button, input, select, textarea { font: inherit; }
+
+.app-shell, .sales-shell, .reports-shell { background: var(--joy-paper); color: var(--joy-ink); }
+.sidebar, .reports-sidebar { background: #fff; border-right: 1px solid var(--joy-line); }
+.brand-mark, .sales-brand-mark, .reports-brand-mark { background: var(--joy-purple); color: #fff; box-shadow: 0 8px 18px #5b35d54d; }
+.brand-mark span { color: var(--joy-yellow); }
+.brand-name, .sales-brand, .reports-brand { color: var(--joy-ink); }
+.side-nav a.active, .reports-nav a.active { background: #f1edff; color: var(--joy-purple); border-radius: 12px; }
+.side-nav a.active > span, .reports-nav a.active > span { color: var(--joy-purple); }
+.workspace-card, .help-card { background: #fff7eb; border: 1px solid #f6e8cf; border-radius: 16px; }
+.workspace-icon, .help-icon { color: var(--joy-coral); }
+
+.main-content, .sales-main, .reports-main { background: var(--joy-paper); }
+.topbar, .sales-header, .reports-topbar { background: rgb(255 250 244 / 88%); border-bottom: 1px solid var(--joy-line); backdrop-filter: blur(12px); }
+.page-wrap, .reports-content { max-width: 1440px; }
+.page-heading, .reports-heading { position: relative; overflow: hidden; padding: 28px 32px; margin: 4px 0 24px; border: 1px solid #f0e7ff; border-radius: 24px; background: linear-gradient(112deg, #f2efff 0%, #fff3ed 62%, #fff8e8 100%); }
+.page-heading::after { content: ''; position: absolute; z-index: 0; right: 165px; top: 50%; width: 128px; height: 128px; transform: translateY(-50%); opacity: .96; background: url('/barbers-camila-spark.svg') center / contain no-repeat; pointer-events: none; }
+.page-heading > *, .reports-heading > * { position: relative; z-index: 1; }
+.page-heading h1, .reports-heading h1, .sales-title { font-family: Manrope, sans-serif; color: var(--joy-ink); letter-spacing: -.045em; }
+.eyebrow, .reports-eyebrow { color: var(--joy-purple); font-weight: 800; letter-spacing: .12em; }
+.heading-icon { background: #fff; color: var(--joy-purple); border-radius: 10px; }
+
+.primary-button, .sale-primary, .checkout-button, .reports-primary, .sales-button-primary { background: var(--joy-purple); border-color: var(--joy-purple); color: #fff; box-shadow: 0 8px 18px #5b35d54d; transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+.primary-button:hover, .sale-primary:hover, .checkout-button:hover, .reports-primary:hover, .sales-button-primary:hover { background: #4723bd; box-shadow: 0 12px 24px #5b35d566; transform: translateY(-1px); }
+.preview-banner, .sales-preview, .reports-preview { background: #fff6df; border: 1px solid #f5e3ae; border-radius: 16px; color: var(--joy-ink); }
+.preview-dot { background: var(--joy-yellow); box-shadow: 0 0 0 5px #f6c85f33; }
+.preview-banner button { color: #6545c7; }
+.notice, .sales-notice { border-radius: 14px; }
+
+.metrics-grid, .report-metrics { gap: 16px; }
+.metric-card, .report-card, .inventory-panel, .history-card, .cart-pane, .reports-panel { background: #fff; border: 1px solid var(--joy-line); border-radius: 20px; box-shadow: 0 8px 28px #35276008; }
+.metric-card, .report-card { transition: transform .18s ease, box-shadow .18s ease; }
+.metric-card:hover, .report-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px #35276012; }
+.metric-icon.purple { background: #eee9ff; color: var(--joy-purple); }
+.metric-icon.green { background: #e2f7f0; color: #15977e; }
+.metric-icon.amber { background: #fff2d1; color: #bd8310; }
+.metric-icon.blue { background: #e3f3ff; color: #3385c5; }
+.metric-card strong, .report-card strong { font-family: Manrope, sans-serif; color: var(--joy-ink); }
+.inventory-panel { overflow: hidden; }
+.panel-heading, .table-toolbar { border-color: var(--joy-line); }
+.tabs button.selected { color: var(--joy-purple); border-color: var(--joy-purple); }
+.product-thumb-0 { background: #eee9ff; color: #7357e8; }
+.product-thumb-1 { background: #ffe9e3; color: #e66c5c; }
+.product-thumb-2 { background: #e1f6ef; color: #249d84; }
+.product-thumb-3 { background: #fff1cb; color: #c38a13; }
+.product-thumb-4 { background: #e3f3ff; color: #4789c1; }
+.row-actions { opacity: 1; }
+.row-actions button, .icon-button, .filter-button, .export-button { border-radius: 10px; }
+.row-actions button:hover { background: #f1edff; color: var(--joy-purple); }
+.status-pill.good-status { background: #e2f7f0; color: #16866f; }
+.status-pill.low-status { background: #fff0ec; color: #d96050; }
+.stock-track i { background: var(--joy-teal); }
+.stock-track i.low { background: var(--joy-coral); }
+.modal, .sales-modal, .reports-modal { border: 1px solid var(--joy-line); border-radius: 24px; box-shadow: 0 24px 80px #251a4933; }
+.modal-icon { background: #eee9ff; color: var(--joy-purple); border-radius: 16px; }
+.profile-details { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+.profile-details:hover b { color: var(--joy-purple); }
+.profile button:hover, .top-avatar:hover { filter: saturate(1.3); box-shadow: 0 0 0 3px #5b35d526; }
+.top-avatar { border: 0; }
+
+.sales-header, .reports-topbar { color: var(--joy-ink); }
+.sales-title, .reports-heading h1 { letter-spacing: -.04em; }
+.sales-user, .reports-user { border-color: var(--joy-line); }
+.catalog-card { border: 1px solid var(--joy-line); border-radius: 18px; transition: transform .18s ease, box-shadow .18s ease; }
+.catalog-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px #35276012; }
+.catalog-art { background: linear-gradient(135deg, #f1edff, #fff1e9); color: var(--joy-purple); border-radius: 14px; }
+.cart-summary { background: #f6f2ff; border-radius: 16px; }
+.report-dashboard-grid, .report-bottom-grid { gap: 18px; }
+
+@media (max-width: 900px) {
+  .page-heading, .reports-heading { padding: 24px; }
+  .page-heading::after { right: 125px; width: 96px; height: 96px; opacity: .55; }
+}
+@media (max-width: 640px) {
+  .page-heading, .reports-heading { padding: 22px 18px; margin-top: 0; border-radius: 18px; }
+  .page-heading::after { display: none; }
+  .primary-button { position: relative; z-index: 2; }
+  .metric-card, .report-card { border-radius: 16px; }
+}

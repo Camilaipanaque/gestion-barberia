@@ -1,0 +1,131 @@
+/* Reference composition, scoped to the homepage header and hero only. */
+#root .customer-home .neon-header {
+  --neon-green: #94ec24;
+  position: relative;
+  z-index: 4;
+  max-width: 1660px;
+  min-height: 112px;
+  margin: auto;
+  padding: 16px 48px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  border-bottom: 1px solid #27202f;
+  background: radial-gradient(ellipse at 0 0, #5e187333, transparent 45%);
+}
+#root .customer-home .neon-brand { display: flex; align-items: center; flex-shrink: 0; text-decoration: none; gap: 6px; padding-right: 24px; border-right: 1px solid #746a7c; }
+#root .customer-home .neon-brand > img { width: 66px; height: 78px; }
+#root .customer-home .neon-brand > span { display: grid; }
+#root .customer-home .neon-brand small { font-size: 22px; font-style: italic; font-weight: 700; letter-spacing: -.8px; line-height: 1.1; color: #fff; }
+#root .customer-home .neon-brand b { position: relative; font: italic 700 42px/1.25 'Segoe Script', 'Brush Script MT', cursive; letter-spacing: -3px; color: #bd63ec; }
+#root .customer-home .neon-brand b::after { content: ''; position: absolute; bottom: 0; right: 2px; width: 85%; height: 10px; border-bottom: 3px solid #95ee27; border-radius: 50%; transform: rotate(-5deg); }
+#root .customer-home .neon-header nav { flex: 1; display: flex; align-items: center; flex-wrap: nowrap; justify-content: space-evenly; gap: 14px; }
+#root .customer-home .neon-header nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; color: #f5f1fa; font-size: 13px; white-space: nowrap; text-decoration: none; }
+#root .customer-home .neon-header nav a svg { width: 23px; height: 23px; flex-shrink: 0; }
+#root .customer-home .neon-header nav .neon-nav-active { border: 1px solid #c47beb66; border-radius: 28px; padding: 0 18px; background: linear-gradient(110deg, #7822a1, #9c2cc8); }
+#root .customer-home .neon-login { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; min-height: 45px; border: 2px solid var(--neon-green); border-radius: 30px; background: #0b0b0d; padding: 8px 18px; color: #f7f4fa; font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 0 14px #94ec2412; }
+#root .customer-home .neon-login svg { width: 23px; height: 23px; color: var(--neon-green); }
+#root .customer-home .neon-login > span:last-child { color: var(--neon-green); font-size: 22px; }
+#root .customer-home .neon-hero {
+  --neon-green: #94ec24;
+  display: block;
+  position: relative;
+  isolation: isolate;
+  max-width: 1660px;
+  min-height: 690px;
+  margin: auto;
+  padding: 56px 64px 140px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 0 0, #70178b24, transparent 36%), linear-gradient(100deg, #09090c, #070709 60%, #110c18);
+}
+#root .customer-home .neon-hero .customer-hero-copy { position: relative; z-index: 2; width: 52%; max-width: 700px; }
+#root .customer-home .neon-hero .neon-eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 13px; max-width: none; margin: 0 0 42px; color: #eee8f4; font-size: 10px; font-weight: 700; letter-spacing: 2.7px; line-height: 1.6; }
+#root .customer-home .neon-eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: #bb5de7; }
+#root .customer-home .neon-eyebrow::after { content: ''; position: absolute; left: 0; top: 34px; width: 64px; height: 3px; border-radius: 3px; background: var(--neon-green); }
+#root .customer-home .neon-hero h1 { margin: 0 0 32px; font-size: clamp(54px, 5.7vw, 90px); line-height: 1.06; letter-spacing: -4px; font-weight: 700; color: #fff; }
+#root .customer-home .neon-title-line { white-space: nowrap; }
+#root .customer-home .neon-hero h1 em { position: relative; display: inline-block; font: italic 700 1.12em/.95 'Segoe Script', 'Brush Script MT', cursive; letter-spacing: -7px; color: var(--neon-green); text-shadow: 0 0 32px #94ec2412; }
+#root .customer-home .neon-hero h1 em::after { content: ''; position: absolute; left: 5%; bottom: -16px; width: 100%; height: 23px; border-top: 6px solid #aa48de; border-radius: 50%; transform: rotate(4deg); }
+#root .customer-home .neon-hero h1 em::before { content: '〟'; position: absolute; top: -20px; left: -18px; color: #a23cde; font: 700 52px/1 sans-serif; transform: rotate(130deg); }
+#root .customer-home .neon-hero .neon-description { margin: 0; max-width: 550px; color: #f0edf4; font-size: clamp(15px, 1.45vw, 21px); line-height: 1.5; }
+#root .customer-home .neon-hero .home-hero-actions { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 32px; }
+#root .customer-home .neon-hero .home-hero-actions a { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; margin: 0; padding: 14px 22px; border-radius: 32px; font-size: 15px; font-weight: 700; }
+#root .customer-home .neon-hero .home-hero-actions a svg { width: 25px; height: 25px; flex-shrink: 0; }
+#root .customer-home .neon-hero .home-hero-actions .customer-primary { background: linear-gradient(#b8ff42, #73d20c) !important; border: 1px solid #b0ed4d !important; color: #0a1303 !important; box-shadow: 0 4px 22px #91ed2414; }
+#root .customer-home .neon-hero .home-hero-actions .customer-primary span { color: #0a1303; font-size: 24px; }
+#root .customer-home .neon-hero .home-secondary { background: #140c1bd9; border: 2px solid #bd64ec; color: #fff; box-shadow: inset 0 0 20px #9f44c40b; }
+#root .customer-home .neon-hero .home-store-status { margin-top: 10px; color: #c2b8cb; font-size: 10px; }
+#root .customer-home .neon-visual { position: absolute; z-index: 1; top: 0; right: -12px; width: 51%; max-width: 830px; padding: 0; aspect-ratio: 1; }
+#root .customer-home .neon-visual .home-hero-portrait { width: 100%; height: 100%; max-width: none; margin: 0; aspect-ratio: 1; border: 4px solid #efd4ff; border-radius: 50%; background: #32123d; box-shadow: 0 0 14px #dc9dff, 0 0 50px #b047df66; }
+#root .customer-home .neon-visual .home-hero-portrait::before { display: none; }
+#root .customer-home .neon-visual .home-hero-portrait > img { display: block; width: 100%; height: 100%; border: none; border-radius: 50%; object-fit: cover; object-position: center; }
+#root .customer-home .neon-visual figcaption { bottom: 15%; left: 23%; font-size: 8px; color: #fff; }
+#root .customer-home .neon-visual .hero-photo-orbit { position: absolute; z-index: 2; width: 20%; aspect-ratio: 1; display: block; padding: 3px; border: 2px solid #c77df0; border-radius: 50%; background: #130d1b; box-shadow: 0 0 8px #d29bff99; transition: transform .2s; }
+#root .customer-home .neon-visual .hero-photo-orbit img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+#root .customer-home .neon-visual .hero-photo-cut { left: -6%; top: 7%; }
+#root .customer-home .neon-visual .hero-photo-hair { left: -14%; top: 28%; }
+#root .customer-home .neon-visual .hero-photo-nails { left: -8%; top: 49%; }
+#root .customer-home .neon-visual .hero-photo-cut img { object-position: center 35%; }
+#root .customer-home .neon-hero .neon-service-strip { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); width: 80%; max-width: 1050px; gap: 14px; padding: 0; margin-top: 50px; border: 0; background: transparent; box-shadow: none; }
+#root .customer-home .neon-service-strip a { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; min-height: 95px; padding: 10px 6px; border: 1px solid #a64bcb; border-radius: 17px; background: linear-gradient(145deg, #36123eaa, #110a16f2 60%); box-shadow: inset 0 1px 2px #e29fff33, 0 0 12px #a337dc12; color: #fff; font-size: 11px; line-height: 1.25; text-align: center; text-decoration: none; }
+#root .customer-home .neon-service-strip a svg { width: 32px; height: 32px; }
+#root .customer-home .neon-service-strip a > span { color: #fff; }
+#root .customer-home .neon-service-strip a:hover { border-color: var(--neon-green); background: #32123e; }
+#root .customer-home .neon-waves { position: absolute; z-index: 2; bottom: -1px; left: 0; width: 100%; height: 180px; pointer-events: none; }
+#root .customer-home .neon-hero a:focus-visible, #root .customer-home .neon-header :is(a, button):focus-visible { outline: 3px solid #b4fa54; outline-offset: 5px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { #root .customer-home .neon-visual .hero-photo-orbit:hover { transform: scale(1.04); } }
+@media (min-width: 1660px) { #root .customer-home .neon-hero { min-height: 780px; padding-top: 70px; } }
+@media (max-width: 1200px) {
+  #root .customer-home .neon-header { padding: 14px 26px; gap: 18px; }
+  #root .customer-home .neon-brand { padding-right: 16px; }
+  #root .customer-home .neon-brand > img { width: 50px; height: 64px; }
+  #root .customer-home .neon-brand small { font-size: 17px; }
+  #root .customer-home .neon-brand b { font-size: 32px; }
+  #root .customer-home .neon-header nav { gap: 10px; }
+  #root .customer-home .neon-header nav a { font-size: 11px; gap: 5px; }
+  #root .customer-home .neon-header nav a svg { width: 19px; height: 19px; }
+  #root .customer-home .neon-login { padding: 8px 12px; font-size: 11px; }
+  #root .customer-home .neon-hero { padding: 46px 40px 110px; min-height: 610px; }
+  #root .customer-home .neon-hero .neon-eyebrow { font-size: 8px; gap: 9px; letter-spacing: 2px; }
+  #root .customer-home .neon-hero h1 { font-size: 64px; letter-spacing: -3px; }
+  #root .customer-home .neon-hero h1 em { letter-spacing: -5px; }
+  #root .customer-home .neon-hero .home-hero-actions { gap: 12px; }
+  #root .customer-home .neon-hero .home-hero-actions a { font-size: 12px; padding: 12px 16px; min-height: 48px; }
+  #root .customer-home .neon-hero .neon-service-strip { width: 90%; gap: 10px; margin-top: 38px; }
+  #root .customer-home .neon-service-strip a { font-size: 10px; min-height: 87px; border-radius: 13px; }
+}
+@media (max-width: 1000px) {
+  #root .customer-home .neon-header { flex-wrap: wrap; justify-content: space-between; }
+  #root .customer-home .neon-header nav { order: 3; flex-basis: 100%; justify-content: space-between; }
+  #root .customer-home .neon-header nav a { font-size: 12px; }
+  #root .customer-home .neon-header .neon-brand { border-right: 0; }
+  #root .customer-home .neon-hero h1 { font-size: 52px; }
+  #root .customer-home .neon-hero .neon-eyebrow { letter-spacing: 1.2px; gap: 8px; }
+  #root .customer-home .neon-hero .neon-service-strip { width: 100%; margin-top: 40px; }
+}
+@media (max-width: 700px) {
+  #root .customer-home .neon-header { flex-direction: row; gap: 16px; padding: 14px 20px; }
+  #root .customer-home .neon-header nav { flex-wrap: wrap; justify-content: flex-start; gap: 6px 16px; }
+  #root .customer-home .neon-header nav a { font-size: 11px; min-height: 38px; }
+  #root .customer-home .neon-header nav .neon-nav-active { padding: 0 12px; }
+  #root .customer-home .neon-header .neon-login { gap: 6px; font-size: 11px; }
+  #root .customer-home .neon-brand > img { width: 42px; height: 54px; }
+  #root .customer-home .neon-brand small { font-size: 14px; }
+  #root .customer-home .neon-brand b { font-size: 30px; }
+  #root .customer-home .neon-hero { display: flex; flex-direction: column; gap: 0; padding: 38px 24px 100px; min-height: auto; }
+  #root .customer-home .neon-hero .customer-hero-copy { width: 100%; max-width: none; }
+  #root .customer-home .neon-hero .neon-eyebrow { font-size: 8px; gap: 7px; letter-spacing: 1px; margin-bottom: 34px; }
+  #root .customer-home .neon-eyebrow::after { top: 29px; }
+  #root .customer-home .neon-hero h1 { font-size: clamp(40px, 9.6vw, 64px); letter-spacing: -2px; margin-bottom: 30px; }
+  #root .customer-home .neon-hero h1 em { letter-spacing: -4px; }
+  #root .customer-home .neon-hero h1 em::after { border-top-width: 4px; bottom: -16px; }
+  #root .customer-home .neon-hero .neon-description { font-size: 15px; line-height: 1.65; }
+  #root .customer-home .neon-hero .home-hero-actions { margin-top: 24px; gap: 10px; }
+  #root .customer-home .neon-hero .home-hero-actions a { font-size: 12px; padding: 12px 15px; min-height: 47px; gap: 7px; }
+  #root .customer-home .neon-hero .home-hero-actions a svg { width: 21px; height: 21px; }
+  #root .customer-home .neon-visual { position: relative; right: auto; top: auto; width: 88%; max-width: 480px; margin: 34px 0 0 auto; }
+  #root .customer-home .neon-hero .neon-service-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+  #root .customer-home .neon-service-strip a { min-height: 90px; padding: 12px 8px; font-size: 11px; }
+  #root .customer-home .neon-waves { height: 90px; }
+}
+@media (prefers-reduced-motion: reduce) { #root .customer-home .neon-visual .hero-photo-orbit { transition: none; } }

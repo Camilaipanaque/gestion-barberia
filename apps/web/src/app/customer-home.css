@@ -1,0 +1,81 @@
+/* Landing-only layout, scoped to preserve the administrative screens. */
+#root .customer-home { overflow-x: clip; }
+#root .customer-home section[id], #root .customer-home #mi-cuenta { scroll-margin-top: 24px; }
+#root .customer-home .customer-nav { max-width: 1360px; height: auto; min-height: 92px; gap: 32px; padding: 22px 40px; background: transparent; }
+#root .customer-home .customer-brand { flex-shrink: 0; font-size: 12px; letter-spacing: 1.8px; }
+#root .customer-home .customer-brand b { display: block; margin-top: 4px; font-size: 15px; letter-spacing: 4px; color: var(--bc-lilac); }
+#root .customer-home .customer-brand-mark { width: 44px; height: 44px; border-radius: 12px; font-size: 24px; }
+#root .customer-home .customer-nav nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 24px; align-items: center; }
+#root .customer-home .customer-nav nav a { display: inline-flex; font-size: 12px; transition: color .2s ease; }
+#root .customer-home .customer-nav nav a:hover { color: var(--bc-lilac); }
+#root .customer-home .customer-account-link { background: var(--bc-lilac-soft); color: var(--bc-lilac); border-color: #52416d; font-size: 12px; }
+#root .customer-home .customer-hero { max-width: 1280px; padding: 64px 48px 80px; min-height: 700px; grid-template-columns: 1.15fr 1fr; gap: 64px; overflow: visible; }
+#root .customer-home .customer-hero-copy { max-width: 560px; }
+#root .customer-home .customer-hero h1 { font-size: clamp(56px, 6.8vw, 88px); line-height: 1.04; font-weight: 800; letter-spacing: -.065em; margin: 28px 0 24px; color: var(--bc-text); }
+#root .customer-home .customer-hero h1 em { display: inline; font-family: inherit; font-style: normal; color: var(--bc-lilac); }
+#root .customer-home .customer-eyebrow { font-size: 10px; line-height: 1.6; letter-spacing: 2px; }
+#root .customer-home .customer-hero-copy > p { max-width: 470px; font-size: 16px; line-height: 1.85; }
+#root .customer-home .home-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; }
+#root .customer-home .home-hero-actions a { margin: 0; padding: 16px 20px; font-size: 13px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 22px; min-height: 50px; }
+#root .customer-home .home-secondary { background: #19151f; border: 1px solid #5b477a; color: var(--bc-lilac); font-weight: 700; transition: background .2s; }
+#root .customer-home .home-secondary:hover { background: var(--bc-lilac-soft); }
+#root .customer-home .home-store-status { display: block; margin-top: 12px; font-size: 11px; }
+#root .customer-home .home-hero-note { display: flex; align-items: center; gap: 14px; margin-top: 34px; font-size: 13px; color: var(--bc-text); }
+#root .customer-home .home-hero-note > span:first-child { color: var(--bc-lilac); font-size: 30px; }
+#root .customer-home .home-hero-note small { display: block; margin-top: 5px; font-size: 11px; line-height: 1.6; }
+#root .customer-home .home-hero-portrait { position: relative; margin: 0; min-width: 0; width: 100%; aspect-ratio: 4 / 5; isolation: isolate; }
+#root .customer-home .home-hero-portrait::before { content: ''; position: absolute; inset: -14px 16px 24px -14px; border: 1px solid #745899; border-radius: 120px 22px 100px 22px; z-index: -1; }
+#root .customer-home .home-hero-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; border-radius: 110px 16px 90px 16px; background: var(--bc-surface); box-shadow: 0 24px 80px #00000066; }
+#root .customer-home .home-portrait-caption { position: absolute; right: -16px; bottom: 46px; display: flex; align-items: center; gap: 14px; padding: 18px 24px; border: 1px solid #685182; border-radius: 12px; background: #17121eea; backdrop-filter: blur(12px); }
+#root .customer-home .home-portrait-caption > span { color: var(--bc-green); font-size: 28px; }
+#root .customer-home .home-portrait-caption b { font-size: 13px; }
+#root .customer-home .home-portrait-caption small { display: block; margin-top: 5px; font-size: 9px; letter-spacing: 1.6px; }
+#root .customer-home figcaption { position: absolute; bottom: 14px; left: 22px; right: 22px; color: #f2eff8; font-size: 9px; text-shadow: 0 1px 5px #000; }
+#root .customer-home .customer-scroll-note { left: 48px; bottom: 16px; color: var(--bc-muted); }
+#root .customer-home .customer-services { border-block: 1px solid var(--bc-line); background: #101014; padding-block: 72px; }
+#root .customer-home .customer-section-heading h2 { font-size: clamp(28px, 3.5vw, 42px); line-height: 1.2; letter-spacing: -1.5px; }
+#root .customer-home .home-service-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 40px; }
+#root .customer-home .home-service-highlights article { position: relative; padding: 28px 24px; border: 1px solid #42334f; border-radius: 16px; background: linear-gradient(135deg, #241b30, #151319); }
+#root .customer-home .home-service-highlights article:nth-child(2) { background: linear-gradient(135deg, #302142, #19141f); }
+#root .customer-home .home-service-highlights article > span { font-size: 11px; letter-spacing: 2px; color: var(--bc-lilac); }
+#root .customer-home .home-service-highlights h3 { margin: 32px 0 10px; font-size: 24px; }
+#root .customer-home .home-service-highlights p { margin: 0; font-size: 13px; line-height: 1.7; }
+#root .customer-home .home-catalog-heading { font-size: 10px; letter-spacing: 2px; margin-bottom: 18px; }
+#root .customer-home .customer-service-card { padding: 24px; }
+#root .customer-home .customer-service-card h3 { font-size: 19px; }
+#root .customer-home .customer-service-card p { font-size: 13px; line-height: 1.7; }
+#root .customer-home .customer-service-book { padding: 11px 14px; border-radius: 7px; font-size: 12px; min-height: 42px; }
+#root .customer-home .customer-team-list article b { font-size: 14px; }
+#root .customer-home .customer-team-list article small { font-size: 12px; }
+#root .customer-home .customer-about > p { font-size: 14px; }
+#root .customer-home .home-discovery { max-width: 1152px; padding: 0 48px 72px; margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+#root .customer-home .home-discovery-card { padding: 30px; border: 1px solid var(--bc-line); border-radius: 16px; background: var(--bc-surface); }
+#root .customer-home .home-discovery-card h2 { margin: 16px 0; font-size: 27px; letter-spacing: -.8px; }
+#root .customer-home .home-discovery-card p { font-size: 13px; line-height: 1.8; }
+#root .customer-home .home-availability { display: inline-block; padding: 8px 12px; border-radius: 6px; background: var(--bc-lilac-soft); color: var(--bc-lilac); font-size: 11px; }
+#root .customer-home .home-inline-link { color: var(--bc-green); font-size: 12px; line-height: 1.8; text-underline-offset: 4px; }
+@media (max-width: 1000px) {
+  #root .customer-home .customer-nav { padding: 20px 24px; gap: 22px; }
+  #root .customer-home .customer-nav nav { gap: 16px; }
+  #root .customer-home .customer-hero { padding: 52px 32px 70px; gap: 32px; min-height: 600px; }
+  #root .customer-home .customer-hero h1 { font-size: 64px; }
+  #root .customer-home .home-hero-actions a { padding: 14px 16px; gap: 12px; }
+}
+@media (max-width: 700px) {
+  #root .customer-home .customer-nav { display: flex; flex-direction: column; align-items: stretch; gap: 18px; padding: 18px 22px; }
+  #root .customer-home .customer-brand { align-self: flex-start; }
+  #root .customer-home .customer-nav nav { justify-content: flex-start; gap: 8px 18px; }
+  #root .customer-home .customer-nav nav a { font-size: 12px; min-height: 38px; align-items: center; }
+  #root .customer-home .customer-hero { display: flex; flex-direction: column; padding: 42px 24px 66px; gap: 44px; }
+  #root .customer-home .customer-hero h1 { font-size: clamp(52px, 11vw, 76px); }
+  #root .customer-home .customer-hero-copy > p { font-size: 15px; }
+  #root .customer-home .home-hero-portrait { max-width: 440px; align-self: center; width: calc(100% - 16px); }
+  #root .customer-home .home-portrait-caption { right: -8px; bottom: 42px; padding: 15px 18px; }
+  #root .customer-home .customer-scroll-note { left: 24px; }
+  #root .customer-home .customer-services { padding: 50px 22px; }
+  #root .customer-home .home-service-highlights { grid-template-columns: 1fr; gap: 12px; }
+  #root .customer-home .home-service-highlights article { padding: 22px; }
+  #root .customer-home .home-service-highlights h3 { margin-top: 20px; }
+  #root .customer-home .home-discovery { grid-template-columns: 1fr; padding: 0 22px 50px; }
+  #root .customer-home .home-discovery-card { padding: 24px; }
+}

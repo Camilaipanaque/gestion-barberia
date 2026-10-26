@@ -1,0 +1,5 @@
+#root .customer-store-route{min-height:100vh;background:#11100f;color:#f5f3ee}
+#root .customer-store-route-main{max-width:1360px;min-height:calc(100vh - 190px);margin:0 auto;padding:42px 0 72px}
+#root .customer-store-route-main .home-discovery{grid-template-columns:minmax(0,1fr);padding:0 32px}
+#root .customer-store-route .customer-footer{max-width:1360px}
+@media(max-width:700px){#root .customer-store-route-main{padding:24px 0 48px}#root .customer-store-route-main .home-discovery{padding:0 18px}}

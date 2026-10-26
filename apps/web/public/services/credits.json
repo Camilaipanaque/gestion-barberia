@@ -1,0 +1,17 @@
+{
+  "license": "https://www.pexels.com/license/",
+  "usage": "Fotografías de referencia. No representan al equipo, clientes ni resultados de Barbers Shop Camila. Recorte mediante CSS; descarga JPEG a 900 px de ancho. No implican disponibilidad de servicios.",
+  "photos": [
+    { "file": "caballeros.jpg", "id": "9992818", "author": "Alex Urezkov", "source": "https://www.pexels.com/photo/a-man-having-a-haircut-in-a-barber-shop-9992818/" },
+    { "file": "damas.jpg", "id": "6502174", "author": "Nadezhda Moryak", "source": "https://www.pexels.com/photo/a-blonde-haired-woman-having-a-haircut-6502174/" },
+    { "file": "ninos.jpg", "id": "29317630", "author": "Hashtag Melvin", "source": "https://www.pexels.com/photo/barber-giving-haircut-in-cozy-barbershop-29317630/" },
+    { "file": "barberia.jpg", "id": "7447140", "author": "Gustavo Fring", "source": "https://www.pexels.com/photo/close-up-of-shaving-beard-7447140/" },
+    { "file": "peinados.jpg", "id": "10318038", "author": "Ron Lach", "source": "https://www.pexels.com/photo/hairdresser-using-curling-iron-on-customers-hair-10318038/" },
+    { "file": "manicure-pedicure.jpg", "id": "5238012", "author": "Kaboompics", "source": "https://www.pexels.com/photo/hands-doing-manicure-5238012/" },
+    { "file": "faciales.jpg", "id": "29692111", "author": "Alexander Mass", "source": "https://www.pexels.com/photo/beautician-applying-facial-treatment-in-salon-29692111/" },
+    { "file": "capilares.jpg", "id": "3993449", "author": "cottonbro studio", "source": "https://www.pexels.com/photo/person-washing-woman-s-hair-3993449/" },
+    { "file": "tintes.jpg", "id": "7388932", "author": "John Diez", "source": "https://www.pexels.com/photo/woman-applying-hair-dye-on-curls-7388932/" },
+    { "file": "ondulaciones.jpg", "id": "28863315", "author": "Alexander Mass", "source": "https://www.pexels.com/photo/professional-hair-stylist-curling-client-s-hair-in-salon-28863315/" },
+    { "file": "cejas.jpg", "id": "8558244", "author": "Nataliya Vaitkevich", "source": "https://www.pexels.com/photo/a-side-view-of-a-woman-having-a-threading-procedure-8558244/" }
+  ]
+}

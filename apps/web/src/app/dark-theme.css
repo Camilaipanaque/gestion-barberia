@@ -1,0 +1,92 @@
+/* Shared screen theme; existing ticket print styles remain in control on paper. */
+@media screen {
+  :root {
+    color-scheme: dark;
+    --bc-bg: #09090c;
+    --bc-surface: #141419;
+    --bc-raised: #1c1b23;
+    --bc-line: #34313f;
+    --bc-text: #f2eff8;
+    --bc-muted: #b5afc3;
+    --bc-lilac: #c4adff;
+    --bc-lilac-soft: #292239;
+    --bc-green: #66df9b;
+    --bc-amber: #edc67e;
+  }
+  body { background: var(--bc-bg); color: var(--bc-text); }
+  #root { min-height: 100vh; }
+  #root :is(.app-shell, .sales-shell, .reports-shell, .modules-shell, .customer-site) {
+    --cs-ink: var(--bc-text); --cs-green: var(--bc-green); --cs-lime: var(--bc-lilac);
+    --cs-paper: var(--bc-bg); --cs-muted: var(--bc-muted); --cs-line: var(--bc-line);
+    background: var(--bc-bg); color: var(--bc-text); font-family: 'DM Sans', sans-serif;
+  }
+  #root :is(.main-content, .sales-main, .reports-main, .modules-main) { background: var(--bc-bg); }
+  #root :is(.sidebar, .reports-sidebar, .modules-side, .topbar, .sales-header, .reports-topbar, .modules-main > header, .customer-nav) { background: var(--bc-surface); border-color: var(--bc-line); color: var(--bc-muted); }
+  #root :is(h1, h2, h3, .customer-hero h1 em, .customer-about h2 em) { color: var(--bc-lilac); font-family: Manrope, sans-serif; }
+  #root :is(p, small, label, td, th, .breadcrumb, .reports-breadcrumb, .sales-user, .reports-topstatus, .metric-caption, .metric-foot, .sku-cell, .secure-note, .page-footnote, .table-footer, .chart-y, .chart-foot, .cart-type, .cart-summary > div, .payment-select, .customer-booking-message, .customer-confirm-row > span, .customer-catalog-message, .modules-empty, .modules-loading, .modules-hint) { color: var(--bc-muted); }
+  #root :is(b, strong, .stock-cell > b, .price-cell, .profile-details, .brand-name, .sales-brand, .reports-brand, .modules-brand, .customer-brand, .customer-brand b) { color: var(--bc-text); }
+  #root :is(.eyebrow, .customer-eyebrow, .sales-title small, .reports-heading small, .modules-title small, .modules-form > small, .modal-kicker, .heading-icon, .workspace-icon, .help-icon, .customer-service-top, .customer-team-arrow, .purple-text, .blue-text) { color: var(--bc-lilac); }
+  #root :is(.brand-mark, .sales-brand > span, .reports-brand > span, .modules-brand b, .customer-brand-mark, .login-mark, .reports-modal-mark) { background: var(--bc-lilac-soft); color: var(--bc-lilac); box-shadow: none; }
+  #root .brand-mark span { color: var(--bc-lilac); }
+  #root :is(.side-nav a, .reports-sidebar nav button, .modules-side nav a, .sales-header nav a, .customer-nav nav a, .customer-footer > a:last-child, .reports-sidebar-links a) { color: var(--bc-muted); }
+  #root :is(.side-nav a.active, .side-nav a:hover, .reports-sidebar nav button.active, .reports-sidebar nav button:hover, .modules-side nav a.selected, .modules-side nav a:hover) { background: var(--bc-lilac-soft); color: var(--bc-lilac); border-radius: 10px; }
+  #root :is(.side-nav a > span, .sales-header nav a.current, .tabs button.selected, .sale-tabs button.active) { color: var(--bc-lilac); border-color: var(--bc-lilac); }
+  #root .sales-header nav a.current::after { background: var(--bc-lilac); }
+  #root :is(.page-heading, .reports-heading) { padding: 28px 30px; border: 1px solid var(--bc-line); border-radius: 20px; background: linear-gradient(120deg, #211b30, #141419 75%); margin-bottom: 24px; }
+  #root :is(.metric-card, .report-card, .report-metrics article, .inventory-panel, .catalog-pane, .cart-pane, .history-card, .modules-table-wrap, .modules-profile, .customer-booking-card, .customer-profile-card, .customer-appointments-card) { background: var(--bc-surface); border: 1px solid var(--bc-line); border-radius: 16px; box-shadow: 0 8px 28px #00000020; }
+  #root :is(.workspace-card, .help-card, .cart-summary, .modules-check) { background: var(--bc-raised); border-color: var(--bc-line); border-radius: 12px; }
+  #root .catalog-card { background: var(--bc-surface); color: var(--bc-text); border-color: var(--bc-line); border-radius: 12px; }
+  #root :is(.preview-banner, .sales-preview, .reports-preview, .modules-preview, .notice, .sales-notice, .reports-message, .modules-notice) { background: var(--bc-lilac-soft); border: 1px solid #4d4065; border-radius: 12px; color: var(--bc-text); }
+  #root :is(.preview-dot, .icon-button i) { background: var(--bc-lilac); box-shadow: none; }
+  #root :is(.preview-banner button, .sales-preview button, .reports-preview button, .modules-preview button, .modules-preview a, .help-card button, .modules-side footer button, .report-card header > a, .report-card header > button, .customer-text-button, .customer-auth-switch, .customer-retry, .customer-account-link) { color: var(--bc-lilac); }
+  #root :is(input, select, textarea) { background: #101014; color: var(--bc-text); border-color: var(--bc-line); accent-color: var(--bc-green); caret-color: var(--bc-lilac); }
+  #root input::placeholder, #root textarea::placeholder { color: #a19aac; opacity: 1; }
+  #root :is(input, select, textarea):disabled { background: var(--bc-raised); color: var(--bc-muted); }
+  #root :is(input, select, textarea):focus { border-color: var(--bc-lilac); outline: 2px solid var(--bc-lilac); outline-offset: 2px; box-shadow: none; }
+  #root :is(a, button):focus-visible { outline: 2px solid var(--bc-lilac); outline-offset: 4px; }
+  #root :is(.search-box, .sale-search, .search-box kbd, .quantity-control, .chart-period) { background: #101014; color: var(--bc-muted); border-color: var(--bc-line); }
+  #root :is(.connection-button, .export-button, .filter-button, .row-actions button, .table-footer button, .sales-user button, .print-button, .reports-refresh, .reports-topstatus button, .min-visits button, .promotion-action, .quick-links button, .modules-main > header button, .modules-filters button, .modules-actions button, .modules-add-hour, .modules-remove-hour, .customer-outline-button, .customer-slot-picker button, .customer-appointment button) { background: var(--bc-raised); border-color: var(--bc-line); color: var(--bc-lilac); }
+  #root :is(.row-actions button:hover, .catalog-card:hover, .customer-slot-picker button:hover) { background: var(--bc-lilac-soft); border-color: var(--bc-lilac); }
+  #root :is(.primary-button, .sale-primary, .checkout-button, .reports-primary, .sales-button-primary, .report-run, .modules-primary, .customer-primary, .customer-service-book, .customer-contact > a, .customer-slot-picker button.selected) { background: var(--bc-green) !important; color: #082015 !important; border-color: var(--bc-green) !important; box-shadow: 0 4px 16px #66df9b14; font-weight: 700; transition: background .18s ease, box-shadow .18s ease; }
+  #root :is(.primary-button, .sale-primary, .checkout-button, .report-run, .modules-primary, .customer-primary, .customer-service-book, .customer-contact > a):hover:not(:disabled) { background: #8becb5 !important; border-color: #8becb5 !important; box-shadow: 0 6px 20px #66df9b24; transform: none; }
+  #root :is(.primary-button, .customer-primary, .customer-service-book, .customer-contact > a) span { color: #082015; }
+  #root button:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+  #root .row-actions { opacity: 1; }
+  #root :is(thead, th, .history-table th, .frequent-table th, .report-results th, .modules-table-wrap th) { background: var(--bc-raised); color: var(--bc-lilac); }
+  #root :is(td, .panel-heading, .table-toolbar, .table-footer, .catalog-tools, .cart-heading, .cart-line, .cart-summary, .summary-total, .history-toolbar, .mini-client, .report-filters, .report-table-footer, .frequent-page > header, .profile, .modules-side footer, .customer-team-list article, .customer-appointment, .customer-confirm-row) { border-color: var(--bc-line); }
+  #root :is(.tabs button span, .table-footer button.page-number, .payment-pill, .avatar, .client-initial, .customer-team-avatar, .customer-appointments-card h3 span, .modal-icon, .heading-icon, .cart-empty span, .product-thumb, .catalog-art, .metric-icon.purple, .metric-icon.blue, .report-icon.violet, .report-icon.blue) { background: var(--bc-lilac-soft); color: var(--bc-lilac); }
+  #root :is(.good-status, .status-pill.good-status, .visit-badge, .catalog-add, .metric-icon.green, .report-icon.green) { background: #172e23; color: var(--bc-green); }
+  #root :is(.low-status, .status-pill.low-status, .metric-icon.amber, .report-icon.amber, .tabs button .tab-alert) { background: #302719; color: var(--bc-amber); }
+  #root :is(.stock-track, .top-divider) { background: var(--bc-line); }
+  #root :is(.stock-track i, .good-status i, .connection-button.connected i, .sales-user > span.online, .reports-topstatus i.online, .chart-summary > span i, .chart-foot > span i) { background: var(--bc-green); }
+  #root :is(.stock-track i.low, .low-status i) { background: var(--bc-amber); }
+  #root :is(.green-text, .catalog-info strong, .summary-total strong, .customer-service-price strong, .customer-account-message) { color: var(--bc-green); }
+  #root :is(.amber-text, .warning-number, .customer-account-error, .customer-auth-error) { color: var(--bc-amber); }
+  #root .chart-bars { border-color: var(--bc-line); background: repeating-linear-gradient(to bottom, transparent 0, transparent 32px, #34313f 33px); }
+  #root .chart-bars i { background: var(--bc-lilac); }
+  #root .chart-bars > div:nth-child(3n) i { background: #8d75bb; }
+  #root :is(.modal, .sales-modal, .reports-modal, .modules-form, .customer-auth-modal, .print-ticket) { background: var(--bc-surface); color: var(--bc-text); border: 1px solid var(--bc-line); border-radius: 18px; box-shadow: 0 24px 80px #00000080; }
+  #root :is(.modal-backdrop, .sales-modal-backdrop, .reports-modal-bg, .modules-backdrop, .customer-modal-backdrop, .ticket-overlay) { background: #000000b3; backdrop-filter: blur(6px); }
+  #root :is(.modal-close, .sales-modal-close, .reports-modal-close, .modules-close, .customer-modal-close, .ticket-close, .profile button, .icon-button, .cart-heading button, .cart-line-top button, .quantity-control button) { color: var(--bc-lilac); }
+  #root .customer-modal-close { background: var(--bc-lilac-soft); }
+  #root :is(.customer-services, .customer-booking, .customer-account-section) { background: var(--bc-bg); }
+  #root .customer-service-card { background: var(--bc-surface); border: 1px solid var(--bc-line); }
+  #root .customer-service-card.sage { background: #151e1a; }
+  #root .customer-service-card.lilac { background: #211b2e; }
+  #root .customer-service-top b { background: var(--bc-lilac-soft); color: var(--bc-lilac); }
+  #root .customer-hero-art { background: linear-gradient(145deg, #211b30, #302244 54%, #151319); }
+  #root .customer-art-orbit { border-color: #c4adff33; }
+  #root .customer-art-sun { background: #9d82ce; box-shadow: 0 20px 65px #00000040; }
+  #root .customer-art-card { background: linear-gradient(150deg, #25202f, #101014); color: var(--bc-lilac); box-shadow: 16px 20px 32px #00000050; }
+  #root :is(.customer-art-card > i, .customer-art-stamp, .customer-art-stamp b, .customer-art-spark) { color: var(--bc-lilac); }
+  #root .customer-art-stamp { border-color: #c4adff66; }
+  #root .customer-avatar-stack i { background: #766391; color: var(--bc-text); }
+  #root .customer-avatar-stack i:nth-child(2) { background: #38634c; }
+  #root .customer-avatar-stack i:nth-child(3) { background: #54436e; }
+  #root :is(.customer-about-mark, .customer-about-mark i) { background: var(--bc-lilac-soft); color: var(--bc-lilac); }
+  #root .customer-contact { background: #141019; border-block: 1px solid var(--bc-line); }
+  #root .customer-scroll-note span, #root .customer-eyebrow i { background: var(--bc-lilac); }
+  #root .customer-service-price span { border-color: var(--bc-line); }
+  @media (max-width: 640px) { #root :is(.page-heading, .reports-heading) { padding: 22px 18px; border-radius: 14px; } }
+  @media (prefers-reduced-motion: reduce) { #root *, #root *::before, #root *::after { transition: none !important; } }
+}
