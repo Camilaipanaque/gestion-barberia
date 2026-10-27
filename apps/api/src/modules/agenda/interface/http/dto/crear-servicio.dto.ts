@@ -1,5 +1,7 @@
 import {
   IsEnum,
+  IsIn,
+  Matches,
   IsInt,
   IsNumber,
   IsOptional,
@@ -34,4 +36,19 @@ export class CrearServicioDto {
 
   @IsEnum(CategoriaServicio)
   categoria!: CategoriaServicio;
+
+  @IsOptional()
+  @IsIn(['caballeros', 'damas', 'ninos'])
+  publico?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  @Matches(/^(?:\/services\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|avif)|\/api\/publico\/servicios\/imagenes\/[0-9a-f-]{36}\.(?:jpg|png|webp))$/, { message: 'Sube una fotografía desde el panel o utiliza una ruta local válida.' })
+  imagen?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  imagenAlt?: string | null;
 }

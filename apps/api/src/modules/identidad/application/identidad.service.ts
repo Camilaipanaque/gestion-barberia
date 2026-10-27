@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -8,7 +9,9 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
-import { IsNull, Repository } from 'typeorm';
+import { DataSource, IsNull, Repository } from 'typeorm';
+import { ClienteEntity } from '../../clientes/infrastructure/persistence/cliente.entity';
+import { TipoDocumento } from '../../clientes/domain/tipo-documento';
 import { UserRole } from '../domain/user-role';
 import { SessionEntity } from '../infrastructure/persistence/session.entity';
 import { UserEntity } from '../infrastructure/persistence/user.entity';
@@ -27,6 +30,15 @@ export interface UpdateProfileInput {
   email?: string;
   phone?: string | null;
 }
+export interface RegisterClientInput {
+  nombres: string;
+  apellidos: string;
+  email: string;
+  telefono: string;
+  password: string;
+  confirmPassword: string;
+  dni: string;
+}
 export interface PublicUser {
   id: string;
   fullName: string;
@@ -35,6 +47,7 @@ export interface PublicUser {
   role: UserRole;
   active: boolean;
   createdAt: Date;
+  clientId: string | null;
 }
 
 @Injectable()
@@ -45,6 +58,7 @@ export class IdentidadService implements OnModuleInit {
     private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
     private readonly config: ConfigService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -103,6 +117,9 @@ export class IdentidadService implements OnModuleInit {
   }
 
   async createUser(input: CreateUserInput): Promise<PublicUser> {
+    if (input.role === UserRole.CLIENT) {
+      throw new BadRequestException('Las cuentas de cliente se crean desde el registro público.');
+    }
     const email = input.email.trim().toLowerCase();
     if (await this.users.findOne({ where: { email } }))
       throw new ConflictException('Ya existe una cuenta con ese correo.');
@@ -118,6 +135,56 @@ export class IdentidadService implements OnModuleInit {
       }),
     );
     return this.toPublic(user);
+  }
+
+  async registerClient(input: RegisterClientInput): Promise<PublicUser> {
+    const email = input.email.trim().toLowerCase();
+    const fullName = `${input.nombres.trim()} ${input.apellidos.trim()}`;
+    if (fullName.length > 120) throw new BadRequestException('El nombre completo no puede superar los 120 caracteres.');
+    if (typeof input.dni !== 'string' || !/^[0-9]{8}$/.test(input.dni.trim())) throw new BadRequestException('El DNI debe contener exactamente 8 dígitos y enviarse como texto.');
+    if (typeof input.password !== 'string' || input.password.length < 8 || input.password.length > 128) throw new BadRequestException('La contraseña debe tener entre 8 y 128 caracteres.');
+    if (input.password !== input.confirmPassword) throw new BadRequestException('Las contraseñas no coinciden.');
+    if (input.password === input.dni.trim()) throw new BadRequestException('Por tu seguridad, no uses tu DNI como contraseña.');
+    const duplicateMessage = 'No se pudo crear la cuenta: el DNI o correo ya están registrados. Si ya tienes cuenta, inicia sesión o solicita ayuda al salón.';
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const users = manager.getRepository(UserEntity);
+        const clients = manager.getRepository(ClienteEntity);
+        if (await users.findOne({ where: { email } })) throw new ConflictException(duplicateMessage);
+        if (await clients.findOne({ where: { tipoDocumento: TipoDocumento.DNI, numeroDocumento: input.dni.trim() } })) throw new ConflictException(duplicateMessage);
+        const client = await clients.save(
+          clients.create({
+            nombres: input.nombres.trim(),
+            apellidos: input.apellidos.trim(),
+            email,
+            telefono: input.telefono.trim(),
+            tipoDocumento: TipoDocumento.DNI,
+            numeroDocumento: input.dni.trim(),
+            fechaNacimiento: null,
+            notas: null,
+            activo: true,
+          }),
+        );
+        const user = await users.save(
+          users.create({
+            fullName,
+            email,
+            phone: input.telefono.trim(),
+            passwordHash: await this.passwords.hash(input.password),
+            role: UserRole.CLIENT,
+            roleId: roleIdFor(UserRole.CLIENT),
+            clientId: client.id,
+            active: true,
+          }),
+        );
+        return this.toPublic(user);
+      });
+    } catch (error) {
+      // The unique indexes remain authoritative if simultaneous requests pass the prechecks.
+      if (typeof error === 'object' && error !== null && 'driverError' in error &&
+        (error.driverError as { code?: string })?.code === 'ER_DUP_ENTRY') throw new ConflictException(duplicateMessage);
+      throw error;
+    }
   }
 
   async login(
@@ -172,7 +239,20 @@ export class IdentidadService implements OnModuleInit {
       user.email = email;
     }
     if (input.phone !== undefined) user.phone = input.phone?.trim() || null;
-    return this.toPublic(await this.users.save(user));
+    const saved = await this.users.save(user);
+    if (saved.role === UserRole.CLIENT && saved.clientId) {
+      const [nombres, ...rest] = saved.fullName.trim().split(/\s+/);
+      await this.dataSource.getRepository(ClienteEntity).update(
+        { id: saved.clientId },
+        {
+          nombres: nombres || saved.fullName,
+          ...(rest.length ? { apellidos: rest.join(' ') } : {}),
+          email: saved.email,
+          telefono: saved.phone,
+        },
+      );
+    }
+    return this.toPublic(saved);
   }
 
   private toPublic(user: UserEntity): PublicUser {
@@ -184,6 +264,7 @@ export class IdentidadService implements OnModuleInit {
       role: user.role,
       active: user.active,
       createdAt: user.createdAt,
+      clientId: user.clientId ?? null,
     };
   }
 }
@@ -193,5 +274,6 @@ function roleIdFor(role: UserRole): string {
     case UserRole.ADMIN: return '00000000-0000-4000-8000-000000000001';
     case UserRole.RECEPTION: return '00000000-0000-4000-8000-000000000002';
     case UserRole.BARBER: return '00000000-0000-4000-8000-000000000003';
+    case UserRole.CLIENT: return '00000000-0000-4000-8000-000000000004';
   }
 }

@@ -66,6 +66,9 @@ export class ServiciosService implements OnModuleInit {
         duracionMinutos: input.duracionMinutos,
         categoria: input.categoria,
         activo: true,
+        publico: input.publico ?? null,
+        imagen: input.imagen ?? null,
+        imagenAlt: input.imagenAlt?.trim() || null,
       }),
     );
   }
@@ -123,8 +126,33 @@ export class ServiciosService implements OnModuleInit {
     if (input.precio !== undefined) servicio.precio = this.precioDecimal(input.precio);
     if (input.duracionMinutos !== undefined) servicio.duracionMinutos = input.duracionMinutos;
     if (input.categoria !== undefined) servicio.categoria = input.categoria;
+    if (input.publico !== undefined) servicio.publico = input.publico;
+    if (input.imagen !== undefined) servicio.imagen = input.imagen;
+    if (input.imagenAlt !== undefined) servicio.imagenAlt = input.imagenAlt?.trim() || null;
     if (input.activo !== undefined) servicio.activo = input.activo;
     return this.servicios.save(servicio);
+  }
+
+  async eliminar(id: string): Promise<{ eliminado: true }> {
+    // Lock and inspect history inside the same transaction; preserve existing relations.
+    return this.servicios.manager.transaction(async manager => {
+      const repo = manager.getRepository(ServicioEntity);
+      const servicio = await repo.findOne({where:{id},lock:{mode:'pessimistic_write'}});
+      if (!servicio) throw new NotFoundException('No se encontró el servicio.');
+      const appointments = await manager.query('SELECT id FROM appointments WHERE service_id = ? LIMIT 1',[id]);
+      const sales = await manager.query('SELECT id FROM sale_items WHERE service_id = ? LIMIT 1',[id]);
+      if (appointments.length || sales.length) {
+        throw new ConflictException('Este servicio tiene citas o ventas asociadas. Desactívalo para conservar su historial.');
+      }
+      try {
+        await repo.delete(id);
+      } catch (error) {
+        const code = (error as {driverError?: {code?: string}}).driverError?.code;
+        if (code === 'ER_ROW_IS_REFERENCED_2') throw new ConflictException('Este servicio tiene registros asociados. Desactívalo en lugar de eliminarlo.');
+        throw error;
+      }
+      return {eliminado:true as const};
+    });
   }
 
   private precioDecimal(precio: number): string {

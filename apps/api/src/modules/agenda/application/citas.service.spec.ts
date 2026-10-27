@@ -9,7 +9,7 @@ import { ProfesionalEntity } from '../infrastructure/persistence/profesional.ent
 import { ServicioEntity } from '../infrastructure/persistence/servicio.entity';
 import { CitasService } from './citas.service';
 
-describe('CitasService', () => {
+describe('[Component:Agenda][Core][Fast] CitasService', () => {
   const citaBuilder = { where: jest.fn(), andWhere: jest.fn(), getOne: jest.fn() };
   const asignacionBuilder = { select: jest.fn(), from: jest.fn(), where: jest.fn(), getRawOne: jest.fn() };
   const citasRepo = { createQueryBuilder: jest.fn(), findOne: jest.fn(), save: jest.fn() };

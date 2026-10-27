@@ -12,7 +12,7 @@ function tokenService(
   return new TokenService(config);
 }
 
-describe('TokenService', () => {
+describe('[Core][Fast][Identity] TokenService', () => {
   it('signs and verifies a session token with the configured expiry', () => {
     const service = tokenService();
     const token = service.sign({ sub: 'user-123', sid: 'session-456', role: UserRole.ADMIN });

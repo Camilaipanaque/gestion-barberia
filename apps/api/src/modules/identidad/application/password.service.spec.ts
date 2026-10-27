@@ -1,6 +1,6 @@
 import { PasswordService } from './password.service';
 
-describe('PasswordService', () => {
+describe('[Core][Fast][Identity] PasswordService', () => {
   const service = new PasswordService();
 
   it('hashes a password with a unique salt and verifies it', async () => {

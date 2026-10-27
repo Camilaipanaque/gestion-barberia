@@ -31,6 +31,9 @@ export class UserEntity {
   @Column({ name: 'role_id', type: 'char', length: 36, nullable: true })
   roleId!: string;
 
+  @Column({ name: 'client_id', type: 'char', length: 36, nullable: true, unique: true })
+  clientId!: string | null;
+
   @Column({ default: true })
   active!: boolean;
 

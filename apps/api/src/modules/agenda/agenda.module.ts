@@ -13,6 +13,7 @@ import { ProfesionalesService } from './application/profesionales.service';
 import { UserEntity } from '../identidad/infrastructure/persistence/user.entity';
 import { CitasService } from './application/citas.service';
 import { CitasController } from './interface/http/citas.controller';
+import { CatalogoPublicoController } from './interface/http/catalogo-publico.controller';
 
 @Module({
   imports: [
@@ -26,7 +27,7 @@ import { CitasController } from './interface/http/citas.controller';
     ]),
     IdentidadModule,
   ],
-  controllers: [ServiciosController, ProfesionalesController, CitasController],
+  controllers: [ServiciosController, ProfesionalesController, CitasController, CatalogoPublicoController],
   providers: [ServiciosService, ProfesionalesService, CitasService],
   exports: [ServiciosService],
 })

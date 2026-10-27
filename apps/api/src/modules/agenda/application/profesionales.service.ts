@@ -83,6 +83,11 @@ export class ProfesionalesService {
     return this.profesionales.save(profesional);
   }
 
+  async listarHorarios(id: string): Promise<HorarioProfesionalEntity[]> {
+    await this.obtener(id, true);
+    return this.horarios.find({ where: { profesional: { id } }, order: { diaSemana: 'ASC', inicio: 'ASC' } });
+  }
+
   async asignarServicios(id: string, input: AsignarServiciosDto): Promise<ProfesionalEntity> {
     const profesional = await this.obtener(id, true);
     if (!profesional.activo) throw new BadRequestException('No se pueden asignar servicios a un profesional inactivo.');

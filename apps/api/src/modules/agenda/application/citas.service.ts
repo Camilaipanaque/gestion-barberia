@@ -95,6 +95,10 @@ export class CitasService {
     if (identidad.user.role === UserRole.BARBER) {
       builder.andWhere('usuario.id = :userId', { userId: identidad.user.id });
     }
+    if (identidad.user.role === UserRole.CLIENT) {
+      if (!identidad.user.clientId) throw new ForbiddenException('La cuenta no tiene un perfil de cliente asociado.');
+      builder.andWhere('cliente.id = :clientId', { clientId: identidad.user.clientId });
+    }
 
     const [items, total] = await builder
       .orderBy('cita.inicio', 'ASC')
@@ -112,6 +116,19 @@ export class CitasService {
     if (!cita) throw new NotFoundException('No se encontró la cita.');
     this.verificarAcceso(cita, identidad);
     return this.toPublica(cita);
+  }
+
+  crearParaCliente(
+    clientId: string,
+    input: Omit<CrearCitaDto, 'clienteId'>,
+  ) {
+    return this.crear({ ...input, clienteId: clientId });
+  }
+
+  async cancelarParaCliente(id: string, clientId: string, input: CancelarCitaDto) {
+    const cita = await this.citas.findOne({ where: { id }, relations: { cliente: true } });
+    if (!cita || cita.cliente?.id !== clientId) throw new NotFoundException('No se encontró la cita.');
+    return this.cancelar(id, input);
   }
 
   async reprogramar(id: string, input: ReprogramarCitaDto) {

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -9,7 +10,11 @@ import {
   Query,
   Req,
   UseGuards,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { saveServicePhoto, SERVICE_PHOTO_LIMIT } from '../../application/service-photos';
 import { ServiciosService } from '../../application/servicios.service';
 import { UserRole } from '../../../identidad/domain/user-role';
 import { AuthenticatedRequest, AuthGuard } from '../../../identidad/interface/http/auth.guard';
@@ -23,6 +28,13 @@ import { CrearServicioDto } from './dto/crear-servicio.dto';
 @UseGuards(AuthGuard, RolesGuard)
 export class ServiciosController {
   constructor(private readonly servicios: ServiciosService) {}
+
+  @Post('imagen')
+  @Roles(UserRole.ADMIN, UserRole.RECEPTION)
+  @UseInterceptors(FileInterceptor('imagen', { limits: { fileSize: SERVICE_PHOTO_LIMIT, files: 1, fields: 0 } }))
+  subirImagen(@UploadedFile() file?: { buffer: Buffer; size: number }) {
+    return saveServicePhoto(file);
+  }
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.RECEPTION)
@@ -52,5 +64,11 @@ export class ServiciosController {
   @Roles(UserRole.ADMIN, UserRole.RECEPTION)
   actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() body: ActualizarServicioDto) {
     return this.servicios.actualizar(id, body);
+  }
+
+  @Delete(':id')
+  @Roles(UserRole.ADMIN)
+  eliminar(@Param('id', ParseUUIDPipe) id: string) {
+    return this.servicios.eliminar(id);
   }
 }

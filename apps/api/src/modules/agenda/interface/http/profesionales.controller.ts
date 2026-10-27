@@ -50,6 +50,12 @@ export class ProfesionalesController {
     return this.profesionales.consultarDisponibilidad(id, query);
   }
 
+  @Get(':id/horarios')
+  @Roles(UserRole.ADMIN, UserRole.RECEPTION, UserRole.BARBER)
+  listarHorarios(@Param('id', ParseUUIDPipe) id: string) {
+    return this.profesionales.listarHorarios(id);
+  }
+
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.RECEPTION, UserRole.BARBER)
   obtener(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {

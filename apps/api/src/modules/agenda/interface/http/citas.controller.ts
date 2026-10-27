@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
@@ -18,6 +19,7 @@ import { CitasService } from '../../application/citas.service';
 import { CancelarCitaDto } from './dto/cancelar-cita.dto';
 import { ConsultaCitasDto } from './dto/consulta-citas.dto';
 import { CrearCitaDto } from './dto/crear-cita.dto';
+import { CrearCitaClienteDto } from './dto/crear-cita-cliente.dto';
 import { ReprogramarCitaDto } from './dto/reprogramar-cita.dto';
 
 @Controller('citas')
@@ -29,6 +31,32 @@ export class CitasController {
   @Roles(UserRole.ADMIN, UserRole.RECEPTION)
   crear(@Body() body: CrearCitaDto) {
     return this.citas.crear(body);
+  }
+
+  @Get('mias')
+  @Roles(UserRole.CLIENT)
+  listarMisCitas(@Query() query: ConsultaCitasDto, @Req() request: AuthenticatedRequest) {
+    return this.citas.listar(query, request.identity);
+  }
+
+  @Post('mias')
+  @Roles(UserRole.CLIENT)
+  crearMiCita(@Body() body: CrearCitaClienteDto, @Req() request: AuthenticatedRequest) {
+    const clientId = request.identity.user.clientId;
+    if (!clientId) throw new ForbiddenException('La cuenta no tiene un perfil de cliente asociado.');
+    return this.citas.crearParaCliente(clientId, body);
+  }
+
+  @Patch('mias/:id/cancelar')
+  @Roles(UserRole.CLIENT)
+  cancelarMiCita(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CancelarCitaDto = {},
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const clientId = request.identity.user.clientId;
+    if (!clientId) throw new ForbiddenException('La cuenta no tiene un perfil de cliente asociado.');
+    return this.citas.cancelarParaCliente(id, clientId, body);
   }
 
   @Get()

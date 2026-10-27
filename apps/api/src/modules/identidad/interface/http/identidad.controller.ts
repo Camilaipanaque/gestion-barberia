@@ -5,6 +5,7 @@ import { AuthGuard, AuthenticatedRequest } from './auth.guard';
 import { CreateUserDto } from './dto/create-user.dto';
 import { LoginDto } from './dto/login.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { RegisterClientDto } from './dto/register-client.dto';
 import { Roles } from './roles.decorator';
 import { RolesGuard } from './roles.guard';
 
@@ -16,6 +17,11 @@ export class IdentidadController {
   @HttpCode(HttpStatus.OK)
   login(@Body() body: LoginDto) {
     return this.identidad.login(body.email, body.password);
+  }
+
+  @Post('clientes/registro')
+  registerClient(@Body() body: RegisterClientDto) {
+    return this.identidad.registerClient(body);
   }
 
   @Post('usuarios')

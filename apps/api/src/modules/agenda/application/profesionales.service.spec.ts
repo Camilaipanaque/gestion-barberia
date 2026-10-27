@@ -9,7 +9,7 @@ import { HorarioProfesionalEntity } from '../infrastructure/persistence/horario-
 import { ProfesionalEntity } from '../infrastructure/persistence/profesional.entity';
 import { ProfesionalesService } from './profesionales.service';
 
-describe('ProfesionalesService', () => {
+describe('[Component:Profesionales][Core][Fast] ProfesionalesService', () => {
   const profesionales = {
     findOne: jest.fn(),
     find: jest.fn(),
