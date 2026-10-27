@@ -25,6 +25,36 @@ function InventoryPhoto({product}:{product:Product}) {
 }
 
 const currency = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
+const productPhotoLimit = 5 * 1024 * 1024;
+const acceptedProductPhotoTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+function validateProductForm(form: FormData, photo: File | null): string {
+  const sku = String(form.get('sku') ?? '').trim();
+  const nombre = String(form.get('nombre') ?? '').trim();
+  const marca = String(form.get('marca') ?? '').trim();
+  const descripcion = String(form.get('descripcion') ?? '').trim();
+  const categoria = String(form.get('categoria') ?? '').trim();
+  const precioValue = String(form.get('precio') ?? '').trim();
+  const precio = Number(precioValue);
+  const stockMinimoValue = String(form.get('stockMinimo') ?? '0').trim() || '0';
+  const stockMinimo = Number(stockMinimoValue);
+
+  if (!sku) return 'Ingresa el SKU real del producto.';
+  if (sku.length > 60) return 'El SKU no puede superar los 60 caracteres.';
+  if (/^DEMO-/i.test(sku)) return 'Los SKU que comienzan con DEMO- están reservados para pruebas.';
+  if (nombre.length < 2 || nombre.length > 120) return 'El nombre debe tener entre 2 y 120 caracteres.';
+  if (marca.length > 120) return 'La marca no puede superar los 120 caracteres.';
+  if (descripcion.length > 1000) return 'La descripción no puede superar los 1000 caracteres.';
+  if (categoria && (categoria.length < 2 || categoria.length > 80)) return 'La categoría debe tener entre 2 y 80 caracteres.';
+  if (!/^(?:\d+)(?:\.\d{1,2})?$/.test(precioValue) || !Number.isFinite(precio) || precio < 0.01 || precio > 99999999.99) return 'Ingresa un precio positivo con máximo dos decimales.';
+  if (!/^\d+$/.test(stockMinimoValue) || !Number.isSafeInteger(stockMinimo) || stockMinimo < 0 || stockMinimo > 2147483647) return 'El stock mínimo debe ser un número entero igual o mayor que cero.';
+
+  if (photo && photo.size > 0) {
+    if (photo.size > productPhotoLimit) return 'La fotografía no puede superar los 5 MB.';
+    if (photo.type && !acceptedProductPhotoTypes.has(photo.type)) return 'La fotografía debe ser JPG, PNG o WEBP.';
+  }
+  return '';
+}
 
 export function InventoryApp() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -36,6 +66,7 @@ export function InventoryApp() {
   const [filter, setFilter] = useState<'todos' | 'bajo'>('todos');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [selected, setSelected] = useState<Product | null>(null);
+  const [formError, setFormError] = useState('');
 
   const refresh = async (accessToken: string) => {
     setLoading(true);
@@ -89,6 +120,7 @@ export function InventoryApp() {
       setDialog('login');
       return;
     }
+    setFormError('');
     setSelected(product ?? null);
     setDialog(kind);
   };
@@ -119,16 +151,48 @@ export function InventoryApp() {
   const submitAction = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token || !dialog) return;
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const photoInput = formElement.elements.namedItem('fotografia') as HTMLInputElement | null;
+    const photo = photoInput?.files?.[0] ?? null;
+    const form = new FormData(formElement);
     const isMovement = dialog === 'entrada' || dialog === 'salida';
     const isEdit = dialog === 'edit';
+    if (!isMovement) {
+      const validationError = validateProductForm(form, photo);
+      if (validationError) {
+        setFormError(validationError);
+        return;
+      }
+    } else {
+      const quantity = Number(form.get('cantidad'));
+      const reason = String(form.get('motivo') ?? '').trim();
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        setFormError('La cantidad debe ser un número entero mayor que cero.');
+        return;
+      }
+      if (reason.length < 3 || reason.length > 500) {
+        setFormError('Escribe un motivo de entre 3 y 500 caracteres.');
+        return;
+      }
+    }
+    setFormError('');
     const path = isMovement
       ? `/api/inventario/productos/${selected?.id}/${dialog === 'entrada' ? 'entradas' : 'salidas'}`
       : isEdit ? `/api/inventario/productos/${selected?.id}` : '/api/inventario/productos';
     const payload = isMovement
-      ? { cantidad: Number(form.get('cantidad')), motivo: String(form.get('motivo') ?? '') }
-      : { sku: form.get('sku'), nombre: form.get('nombre'), marca:form.get('marca')||null, descripcion: form.get('descripcion') || null, categoria: form.get('categoria') || 'general', precio: Number(form.get('precio')), stockMinimo: Number(form.get('stockMinimo') || 0), activo:form.get('activo')==='on' };
+      ? { cantidad: Number(form.get('cantidad')), motivo: String(form.get('motivo') ?? '').trim() }
+      : {
+          sku: String(form.get('sku') ?? '').trim(),
+          nombre: String(form.get('nombre') ?? '').trim(),
+          marca: String(form.get('marca') ?? '').trim() || null,
+          descripcion: String(form.get('descripcion') ?? '').trim() || null,
+          categoria: String(form.get('categoria') ?? '').trim() || 'general',
+          precio: Number(form.get('precio')),
+          stockMinimo: Number(form.get('stockMinimo') || 0),
+          activo: form.get('activo') === 'on',
+        };
     setLoading(true);
+    let productSaved = false;
     try {
       const response = await fetch(path, {
         method: isEdit ? 'PATCH' : 'POST',
@@ -137,10 +201,10 @@ export function InventoryApp() {
       });
       const result = await response.json() as { message?: string; id?: string };
       if (!response.ok) throw new Error(result.message ?? 'No se pudo guardar el cambio.');
-      const photo=form.get('fotografia');
+      if (!isMovement) productSaved = true;
       const productId=selected?.id??result.id;
-      if (!isMovement && productId && photo instanceof File && photo.size) {
-        if(photo.size>5*1024*1024)throw new Error('La fotografía supera el límite de 5 MB. El producto quedó guardado; edítalo para subir una foto válida.');
+      if (!isMovement && photo && photo.size) {
+        if (!productId) throw new Error('El producto se guardó, pero la API no devolvió su identificador para cargar la fotografía.');
         const upload=new FormData(); upload.append('imagen',photo);
         const uploaded=await fetch(`/api/inventario/productos/${productId}/imagen`,{method:'POST',headers:{Authorization:`Bearer ${token}`},body:upload});
         const photoResult=await uploaded.json() as {message?:string};
@@ -150,7 +214,14 @@ export function InventoryApp() {
       await refresh(token);
       setMessage(dialog === 'create' ? 'Producto registrado.' : isEdit ? 'Producto actualizado.' : 'Movimiento de stock registrado.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudo guardar el cambio.');
+      const errorMessage = error instanceof Error ? error.message : 'No se pudo guardar el cambio.';
+      if (productSaved) {
+        setDialog(null);
+        await refresh(token);
+        setMessage(`El producto quedó guardado, pero no se pudo completar la fotografía: ${errorMessage}`);
+      } else {
+        setFormError(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -220,7 +291,7 @@ export function InventoryApp() {
               <button className="filter-button" onClick={() => setFilter(filter === 'todos' ? 'bajo' : 'todos')}>☷ <span>Filtros</span></button>
             </div>
             <div className="table-scroll"><table><thead><tr><th><input type="checkbox" aria-label="Seleccionar todos" /></th><th>PRODUCTO <span>↕</span></th><th>SKU <span>↕</span></th><th>PRECIO <span>↕</span></th><th>STOCK DISPONIBLE <span>↕</span></th><th>ESTADO</th><th /></tr></thead>
-              <tbody>{visibleProducts.map((product, index) => {
+              <tbody>{visibleProducts.map((product) => {
                 const low = product.stock <= product.stockMinimo;
                 return <tr key={product.id}><td><input type="checkbox" aria-label={`Seleccionar ${product.nombre}`} /></td><td><div className="product-cell"><InventoryPhoto product={product}/><div><b>{product.nombre}</b><small>{product.marca?`${product.marca} · `:''}{product.descripcion || 'Descripción pendiente'}</small></div></div></td><td className="sku-cell">{product.sku}</td><td className="price-cell">{currency.format(Number(product.precio))}</td><td><div className="stock-cell"><b>{product.stock} <small>unid.</small></b><div className="stock-track"><i className={low ? 'low' : ''} style={{ width: `${Math.min(100, Math.max(12, product.stock * 5))}%` }} /></div></div></td><td><span className={`status-pill ${product.activo===false?'low-status':low?'low-status':'good-status'}`}><i />{product.activo===false?'Inactivo':low ? 'Stock bajo' : 'Disponible'}</span></td><td><div className="row-actions"><button title="Editar producto" aria-label={`Editar ${product.nombre}`} onClick={() => openDialog('edit', product)}>✎</button><button title="Registrar entrada de stock" aria-label={`Registrar entrada de stock de ${product.nombre}`} onClick={() => openDialog('entrada', product)}>＋</button><button title="Registrar salida de stock" aria-label={`Registrar salida de stock de ${product.nombre}`} onClick={() => openDialog('salida', product)}>−</button></div></td></tr>;
               })}</tbody></table></div>
@@ -255,7 +326,8 @@ export function InventoryApp() {
           <div className="modal-icon">{dialog === 'edit' ? '✎' : '＋'}</div><div className="modal-kicker">INVENTARIO</div>
           <h2>{dialog === 'edit' ? 'Editar producto' : 'Nuevo producto'}</h2>
           <p>{dialog === 'edit' ? 'Actualiza los datos y el estado. Ajusta existencias con entradas y salidas para conservar su historial.' : 'Registra los datos reales del producto. El stock comienza en cero; luego registra la entrada inicial.'}</p>
-          <form onSubmit={submitAction}>
+          <form className="inventory-product-form" onSubmit={submitAction}>
+            <div className="inventory-product-fields" onChange={() => setFormError('')}>
             <label>SKU<input name="sku" placeholder="SKU interno del producto" defaultValue={dialog === 'edit' ? selected?.sku : ''} required maxLength={60} /><small>Usa el SKU real del producto. Los códigos DEMO- se reservan para datos de prueba y no se publican en la tienda.</small></label>
             <label>Nombre del producto<input name="nombre" placeholder="Nombre del producto" defaultValue={dialog === 'edit' ? selected?.nombre : ''} required minLength={2} maxLength={120} /></label>
             <label>Marca<input name="marca" list="barbers-product-brands" placeholder="Selecciona o escribe una marca" maxLength={120} defaultValue={dialog==='edit'?selected?.marca??'':''} /><datalist id="barbers-product-brands"><option value="Ésika"/><option value="L'Bel"/><option value="Cyzone"/></datalist></label>
@@ -267,7 +339,11 @@ export function InventoryApp() {
             </div>
             <label>Fotografía<input name="fotografia" type="file" accept="image/jpeg,image/png,image/webp" /><small>JPG, PNG o WEBP, hasta 5 MB. La tienda mostrará una fotografía ilustrativa hasta que subas la fotografía real.</small></label>
             <label className="inventory-active-check"><input type="checkbox" name="activo" defaultChecked={dialog==='create'||selected?.activo!==false}/> Producto activo y visible en la tienda</label>
-            <button className="primary-button full-button" disabled={loading}>{loading ? 'Guardando…' : dialog === 'edit' ? 'Guardar cambios' : 'Registrar producto'} <span>→</span></button>
+            </div>
+            <div className="inventory-product-form-actions">
+              {formError && <p className="inventory-form-error" role="alert">{formError}</p>}
+              <button className="primary-button full-button" disabled={loading}>{loading ? 'Guardando…' : dialog === 'edit' ? 'Guardar cambios' : 'Guardar producto'} <span>→</span></button>
+            </div>
           </form>
         </>}
       </section></div>}
