@@ -27,13 +27,18 @@ function InventoryPhoto({product}:{product:Product}) {
 const currency = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
 const productPhotoLimit = 5 * 1024 * 1024;
 const acceptedProductPhotoTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const otherCategoryOption = '__other_category__';
+const defaultProductCategories = ['Champú', 'Acondicionador', 'Perfume', 'Esmalte', 'Labial', 'Cera para cabello', 'Aceite para barba'];
 
 function validateProductForm(form: FormData, photo: File | null): string {
   const sku = String(form.get('sku') ?? '').trim();
   const nombre = String(form.get('nombre') ?? '').trim();
   const marca = String(form.get('marca') ?? '').trim();
   const descripcion = String(form.get('descripcion') ?? '').trim();
-  const categoria = String(form.get('categoria') ?? '').trim();
+  const categoryChoice = String(form.get('categoriaSeleccion') ?? '').trim();
+  const categoria = categoryChoice === otherCategoryOption
+    ? String(form.get('nuevaCategoria') ?? '').trim()
+    : categoryChoice;
   const precioValue = String(form.get('precio') ?? '').trim();
   const precio = Number(precioValue);
   const stockMinimoValue = String(form.get('stockMinimo') ?? '0').trim() || '0';
@@ -45,7 +50,8 @@ function validateProductForm(form: FormData, photo: File | null): string {
   if (nombre.length < 2 || nombre.length > 120) return 'El nombre debe tener entre 2 y 120 caracteres.';
   if (marca.length > 120) return 'La marca no puede superar los 120 caracteres.';
   if (descripcion.length > 1000) return 'La descripción no puede superar los 1000 caracteres.';
-  if (categoria && (categoria.length < 2 || categoria.length > 80)) return 'La categoría debe tener entre 2 y 80 caracteres.';
+  if (!categoria) return categoryChoice === otherCategoryOption ? 'Escribe la nueva categoría.' : 'Selecciona una categoría.';
+  if (categoria.length < 2 || categoria.length > 80) return 'La categoría debe tener entre 2 y 80 caracteres.';
   if (!/^(?:\d+)(?:\.\d{1,2})?$/.test(precioValue) || !Number.isFinite(precio) || precio < 0.01 || precio > 99999999.99) return 'Ingresa un precio positivo con máximo dos decimales.';
   if (!/^\d+$/.test(stockMinimoValue) || !Number.isSafeInteger(stockMinimo) || stockMinimo < 0 || stockMinimo > 2147483647) return 'El stock mínimo debe ser un número entero igual o mayor que cero.';
 
@@ -67,6 +73,9 @@ export function InventoryApp() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [selected, setSelected] = useState<Product | null>(null);
   const [formError, setFormError] = useState('');
+  const [categoryOptions, setCategoryOptions] = useState(defaultProductCategories);
+  const [categoryChoice, setCategoryChoice] = useState('');
+  const [newCategory, setNewCategory] = useState('');
 
   const refresh = async (accessToken: string) => {
     setLoading(true);
@@ -75,7 +84,21 @@ export function InventoryApp() {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (!response.ok) throw new Error(response.status === 401 ? 'La sesión venció. Inicia sesión otra vez.' : 'No se pudo cargar inventario. Verifica que el backend y la migración estén activos.');
-      const data = await response.json() as { items: Product[] };
+      const data = await response.json() as { items: Product[]; paginas?: number };
+      const allProducts = [...data.items];
+      for (let page = 2; page <= (data.paginas ?? 1); page += 1) {
+        const pageResponse = await fetch(`/api/inventario/productos?incluirInactivos=true&limite=100&pagina=${page}`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (!pageResponse.ok) throw new Error('No se pudieron cargar todas las categorías del inventario.');
+        const pageData = await pageResponse.json() as { items: Product[] };
+        allProducts.push(...pageData.items);
+      }
+      const categories = new Set([
+        ...defaultProductCategories,
+        ...allProducts.map((product) => product.categoria?.trim() ?? '').filter(Boolean),
+      ]);
+      setCategoryOptions([...categories].sort((left, right) => left.localeCompare(right, 'es')));
       setProducts(data.items.map(product=>({...product,imagen:product.imagen??null})));
       setConnected(true);
       setMessage('');
@@ -122,6 +145,8 @@ export function InventoryApp() {
     }
     setFormError('');
     setSelected(product ?? null);
+    setCategoryChoice(product?.categoria ?? '');
+    setNewCategory('');
     setDialog(kind);
   };
 
@@ -186,7 +211,9 @@ export function InventoryApp() {
           nombre: String(form.get('nombre') ?? '').trim(),
           marca: String(form.get('marca') ?? '').trim() || null,
           descripcion: String(form.get('descripcion') ?? '').trim() || null,
-          categoria: String(form.get('categoria') ?? '').trim() || 'general',
+          categoria: String(form.get('categoriaSeleccion') ?? '') === otherCategoryOption
+            ? String(form.get('nuevaCategoria') ?? '').trim()
+            : String(form.get('categoriaSeleccion') ?? '').trim(),
           precio: Number(form.get('precio')),
           stockMinimo: Number(form.get('stockMinimo') || 0),
           activo: form.get('activo') === 'on',
@@ -332,7 +359,8 @@ export function InventoryApp() {
             <label>Nombre del producto<input name="nombre" placeholder="Nombre del producto" defaultValue={dialog === 'edit' ? selected?.nombre : ''} required minLength={2} maxLength={120} /></label>
             <label>Marca<input name="marca" list="barbers-product-brands" placeholder="Selecciona o escribe una marca" maxLength={120} defaultValue={dialog==='edit'?selected?.marca??'':''} /><datalist id="barbers-product-brands"><option value="Ésika"/><option value="L'Bel"/><option value="Cyzone"/></datalist></label>
             <label>Descripción <small>(opcional)</small><input name="descripcion" placeholder="Detalle breve del producto" defaultValue={dialog === 'edit' ? selected?.descripcion ?? '' : ''} maxLength={1000} /></label>
-            <label>Categoría<input name="categoria" list="barbers-product-categories" placeholder="Selecciona o escribe una categoría" defaultValue={dialog === 'edit' ? selected?.categoria ?? 'general' : ''} maxLength={80} /><datalist id="barbers-product-categories"><option value="Champú"/><option value="Acondicionador"/><option value="Perfume"/><option value="Esmalte"/><option value="Labial"/><option value="Cera para cabello"/><option value="Aceite para barba"/></datalist></label>
+            <label>Categoría<select name="categoriaSeleccion" value={categoryChoice} onChange={(event) => { setCategoryChoice(event.target.value); setFormError(''); }} required><option value="">Selecciona una categoría</option>{categoryOptions.map((category) => <option key={category} value={category}>{category}</option>)}<option value={otherCategoryOption}>OTROS</option></select></label>
+            {categoryChoice === otherCategoryOption && <label>Escribe la nueva categoría<input name="nuevaCategoria" value={newCategory} onChange={(event) => { setNewCategory(event.target.value); setFormError(''); }} placeholder="Nombre de la categoría" required minLength={2} maxLength={80} /></label>}
             <div className="form-row">
               <label>Precio (S/)<input name="precio" type="number" step="0.01" min="0.01" defaultValue={dialog === 'edit' ? selected?.precio : ''} required /></label>
               <label>Stock mínimo<input name="stockMinimo" type="number" min="0" defaultValue={dialog === 'edit' ? selected?.stockMinimo : 0} /></label>

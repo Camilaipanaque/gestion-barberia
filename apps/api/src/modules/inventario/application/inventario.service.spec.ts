@@ -61,9 +61,9 @@ describe('[Core][Fast][Inventory] InventarioService', () => {
   });
 
   it('registra un producto normalizado con stock cero y rechaza SKU duplicado', async () => {
-    await service.crear({ sku: ' BEL-001 ', nombre: ' Cera modeladora ', precio: 35.9 });
+    await service.crear({ sku: ' BEL-001 ', nombre: ' Cera modeladora ', categoria: 'Cosmética natural', precio: 35.9 });
     expect(productosRepo.create).toHaveBeenCalledWith(expect.objectContaining({
-      sku: 'BEL-001', nombre: 'Cera modeladora', precio: '35.90', stockMinimo: 0, activo: true,
+      sku: 'BEL-001', nombre: 'Cera modeladora', categoria: 'Cosmética natural', precio: '35.90', stockMinimo: 0, activo: true,
     }));
     expect(productosRepo.save).toHaveBeenCalledTimes(1);
 

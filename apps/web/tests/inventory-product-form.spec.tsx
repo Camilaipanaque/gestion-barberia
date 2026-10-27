@@ -27,6 +27,7 @@ function fillProductForm(sku = 'CAM-REAL-001') {
   fireEvent.change(screen.getByPlaceholderText('Nombre del producto'), { target: { value: 'Crema hidratante' } });
   fireEvent.change(screen.getByLabelText('Precio (S/)'), { target: { value: '27.50' } });
   fireEvent.change(screen.getByLabelText('Marca'), { target: { value: 'Ésika' } });
+  fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: 'Champú' } });
 }
 
 describe('Formulario de producto del inventario', () => {
@@ -38,7 +39,8 @@ describe('Formulario de producto del inventario', () => {
       const url = String(input);
       if (url.startsWith('/api/inventario/productos?')) return response({ items: products });
       if (url === '/api/inventario/productos' && init?.method === 'POST') {
-        products = [savedProduct];
+        const payload = JSON.parse(String(init.body)) as Partial<typeof savedProduct>;
+        products = [{ ...savedProduct, ...payload, precio: String(payload.precio ?? savedProduct.precio) }];
         return response({ id: productId });
       }
       if (url.endsWith(`/api/inventario/productos/${productId}/imagen`) && init?.method === 'POST') {
@@ -107,6 +109,30 @@ describe('Formulario de producto del inventario', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe un producto con ese SKU.');
     expect(screen.getByRole('heading', { name: 'Nuevo producto' })).toBeTruthy();
+  });
+
+  it('guarda la categoría escrita al elegir OTROS y la ofrece para reutilizarla', async () => {
+    render(<InventoryApp />);
+    await waitFor(() => expect(screen.getByText('API conectada')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo producto/ }));
+    fillProductForm();
+    fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: '__other_category__' } });
+    const newCategoryInput = screen.getByLabelText('Escribe la nueva categoría') as HTMLInputElement;
+    expect(newCategoryInput.required).toBe(true);
+    fireEvent.submit(screen.getByRole('button', { name: /Guardar producto/ }).closest('form')!);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escribe la nueva categoría');
+    fireEvent.change(newCategoryInput, { target: { value: 'Cosmética natural' } });
+
+    fireEvent.submit(screen.getByRole('button', { name: /Guardar producto/ }).closest('form')!);
+
+    await waitFor(() => expect(screen.getByText('Producto registrado.')).toBeTruthy());
+    const createCall = fetchMock.mock.calls.find(([url, init]) => String(url) === '/api/inventario/productos' && init?.method === 'POST');
+    const payload = JSON.parse(String(createCall?.[1]?.body)) as { categoria: string };
+    expect(payload.categoria).toBe('Cosmética natural');
+    expect(payload.categoria).not.toBe('OTROS');
+
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo producto/ }));
+    expect(screen.getByRole('option', { name: 'Cosmética natural' })).toBeTruthy();
   });
 
   it('envía el producto y la fotografía con peticiones simuladas y confirma el resultado', async () => {
