@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { ClienteEntity } from '../../clientes/infrastructure/persistence/cliente.entity';
+import { UserRole } from '../../identidad/domain/user-role';
 import { EstadoCita } from '../domain/estado-cita';
 import { CitaEntity } from '../infrastructure/persistence/cita.entity';
 import { BloqueoProfesionalEntity } from '../infrastructure/persistence/bloqueo-profesional.entity';
@@ -10,7 +11,10 @@ import { ServicioEntity } from '../infrastructure/persistence/servicio.entity';
 import { CitasService } from './citas.service';
 
 describe('[Component:Agenda][Core][Fast] CitasService', () => {
-  const citaBuilder = { where: jest.fn(), andWhere: jest.fn(), getOne: jest.fn() };
+  const citaBuilder = {
+    where: jest.fn(), andWhere: jest.fn(), getOne: jest.fn(), leftJoinAndSelect: jest.fn(), orderBy: jest.fn(), skip: jest.fn(), take: jest.fn(),
+    getManyAndCount: jest.fn(),
+  };
   const asignacionBuilder = { select: jest.fn(), from: jest.fn(), where: jest.fn(), getRawOne: jest.fn() };
   const citasRepo = { createQueryBuilder: jest.fn(), findOne: jest.fn(), save: jest.fn() };
   const profesionalRepo = { findOne: jest.fn() };
@@ -68,6 +72,11 @@ describe('[Component:Agenda][Core][Fast] CitasService', () => {
     citaBuilder.where.mockReturnThis();
     citaBuilder.andWhere.mockReturnThis();
     citaBuilder.getOne.mockResolvedValue(null);
+    citaBuilder.leftJoinAndSelect.mockReturnThis();
+    citaBuilder.orderBy.mockReturnThis();
+    citaBuilder.skip.mockReturnThis();
+    citaBuilder.take.mockReturnThis();
+    citaBuilder.getManyAndCount.mockResolvedValue([[], 0]);
     appointmentManagerRepo.createQueryBuilder.mockReturnValue(citaBuilder);
     citasRepo.createQueryBuilder.mockReturnValue(citaBuilder);
     dataSource.transaction.mockImplementation((callback) => callback(manager));
@@ -122,5 +131,22 @@ describe('[Component:Agenda][Core][Fast] CitasService', () => {
       fechaHora,
     })).rejects.toBeInstanceOf(ConflictException);
     expect(appointmentManagerRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('filtra las citas actuales por fecha y hora futura sin cambiar el historial por defecto', async () => {
+    await service.listar(
+      { estado: EstadoCita.PENDING, soloFuturas: 'true', pagina: 1, limite: 20 },
+      { user: { id: 'admin-1', role: UserRole.ADMIN } } as never,
+    );
+
+    expect(citaBuilder.andWhere).toHaveBeenCalledWith('cita.inicio > :ahora', { ahora: expect.any(Date) });
+
+    citaBuilder.andWhere.mockClear();
+    await service.listar(
+      { estado: EstadoCita.PENDING, pagina: 1, limite: 20 },
+      { user: { id: 'admin-1', role: UserRole.ADMIN } } as never,
+    );
+
+    expect(citaBuilder.andWhere).not.toHaveBeenCalledWith('cita.inicio > :ahora', expect.anything());
   });
 });

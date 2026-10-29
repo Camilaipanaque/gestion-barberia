@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { CatalogDialog } from './catalog-dialog';
 import './haircut-catalog.css';
 
-type Model = { id: string; nombre: string; descripcion: string | null; precio: string; categoria: string; duracionMinutos?: number; publico?: string | null; imagen?: string | null; imagenAlt?: string | null; activo?: boolean };
+export type HaircutCatalogModel = { id: string; nombre: string; descripcion: string | null; precio: string; categoria: string; duracionMinutos?: number; publico?: string | null; imagen?: string | null; imagenAlt?: string | null; activo?: boolean };
 const audiences = [['caballeros', 'Caballeros'], ['damas', 'Damas'], ['ninos', 'Niños']] as const;
 const soles = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
 
-function ModelPhoto({ model }: { model: Model }) {
+function ModelPhoto({ model }: { model: HaircutCatalogModel }) {
   const [failed, setFailed] = useState(false);
   const valid = model.imagen && /^(?:\/services\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|avif)|\/api\/publico\/servicios\/imagenes\/[0-9a-f-]{36}\.(jpg|png|webp))$/.test(model.imagen);
   return valid && !failed
@@ -14,13 +14,13 @@ function ModelPhoto({ model }: { model: Model }) {
     : <img src="/services/corte-predeterminado.svg" alt={`Fotografía pendiente: ${model.nombre}`} loading="lazy" width={600} height={700} />;
 }
 
-export function HaircutCatalog({ services, loading, error, onSelect, onRetry }: { services: Model[]; loading: boolean; error: string; onSelect: (id: string) => void; onRetry: () => void }) {
-  const [audience, setAudience] = useState('todos');
+export function HaircutCatalog({ services, loading, error, onSelect, onRetry, initialAudience = 'todos' }: { services: HaircutCatalogModel[]; loading: boolean; error: string; onSelect: (id: string) => void; onRetry: () => void; initialAudience?: string }) {
+  const [audience, setAudience] = useState(initialAudience);
   const [detailId, setDetailId] = useState<string | null>(null);
   const cuts = services.filter(service => service.categoria === 'corte' && service.activo !== false && audiences.some(([key]) => key === service.publico));
   const models = cuts.filter(service => audience === 'todos' || service.publico === audience);
   const detail = cuts.find(model => model.id === detailId);
-  const audienceName = (model: Model) => audiences.find(([key]) => key === model.publico)?.[1] ?? 'Sin clasificar';
+  const audienceName = (model: HaircutCatalogModel) => audiences.find(([key]) => key === model.publico)?.[1] ?? 'Sin clasificar';
   const reserve = (id: string) => {setDetailId(null); onSelect(id);};
   return <section id="catalogo-cortes" className="haircut-catalog" aria-labelledby="haircut-heading">
     <span className="customer-eyebrow">ELIGE TU PRÓXIMO LOOK</span>

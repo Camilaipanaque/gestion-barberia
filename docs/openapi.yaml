@@ -619,6 +619,7 @@ paths:
         - { in: query, name: clienteId, schema: { type: string, format: uuid } }
         - { in: query, name: profesionalId, schema: { type: string, format: uuid } }
         - { in: query, name: estado, schema: { $ref: '#/components/schemas/EstadoCita' } }
+        - { in: query, name: soloFuturas, description: Limita resultados a citas cuya fecha y hora aún no han pasado; no afecta el historial si se omite, schema: { type: string, enum: ['true'] } }
         - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
         - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
       responses:

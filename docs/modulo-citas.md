@@ -15,6 +15,8 @@ Las citas pertenecen a `apps/api/src/modules/agenda`. El servicio conserva snaps
 | RF-027 | `PATCH /api/citas/:id/finalizar` marca una cita confirmada como finalizada. Un barbero solo puede finalizar citas propias. |
 | RF-028 | `GET /api/citas` filtra por fecha, cliente, profesional y estado; `GET /api/citas/:id` consulta detalle. Ambos admiten paginación. |
 
+La agenda administrativa consulta las solicitudes actuales con `GET /api/citas?estado=pendiente&soloFuturas=true`. El servidor incluye solo citas cuyo inicio aún no ha pasado y las ordena de la más próxima a la más lejana. La consulta normal del historial omite `soloFuturas`, por lo que las citas vencidas se conservan con su estado original.
+
 ## Estados y permisos
 
 | Estado | Transiciones admitidas |

@@ -42,7 +42,7 @@ export function CustomerHeroHeader({ accountName, onSignIn, isStorePage = false 
 }
 
 const shortcuts: Array<{ name: string; target: string; icon: IconName }> = [
-  { name: 'Cortes de cabello', target: 'caballeros', icon: 'cut' },
+  { name: 'Cortes de cabello', target: 'cortes', icon: 'cut' },
   { name: 'Barbería', target: 'barberia', icon: 'beard' },
   { name: 'Manicure y pedicure', target: 'manicure-pedicure', icon: 'nails' },
   { name: 'Tratamiento facial', target: 'faciales', icon: 'face' },
@@ -66,12 +66,12 @@ export function CustomerHero() {
       <small id="home-store-status" className="home-store-status">Tienda en línea aún no disponible.</small>
     </div>
     <div className="hero-visual neon-visual">
-      <figure className="home-hero-portrait"><img src="/lady-barber-neon.png" alt="Lady barber con moño, delantal negro, máquina de corte y peine violeta en un salón iluminado en lila" width="1024" height="1024" fetchPriority="high" /><figcaption>Imagen de ambientación creada con IA.</figcaption></figure>
-      <a className="hero-photo-orbit hero-photo-cut" href="#servicio-caballeros" aria-label="Explorar cortes modernos de caballeros"><img src="/hero-detail-cut.png" alt="Imagen de referencia de un corte degradado masculino de perfil" width="160" height="160" decoding="async" /></a>
+      <figure className="home-hero-portrait"><img src="/lady-barber-neon.png" alt="Lady barber con moño, delantal negro, máquina de corte y peine violeta en un salón iluminado en lila" width="1024" height="1024" {...{ fetchpriority: 'high' }} /><figcaption>Imagen de ambientación creada con IA.</figcaption></figure>
+      <a className="hero-photo-orbit hero-photo-cut" href="/catalogo-cortes" aria-label="Explorar el catálogo de cortes"><img src="/hero-detail-cut.png" alt="Imagen de referencia de un corte degradado masculino de perfil" width="160" height="160" decoding="async" /></a>
       <a className="hero-photo-orbit hero-photo-hair" href="#servicio-peinados" aria-label="Explorar peinados"><img src="/hero-detail-hair.png" alt="Imagen de referencia de un recogido con trenzas y accesorio de perlas" width="160" height="160" decoding="async" /></a>
       <a className="hero-photo-orbit hero-photo-nails" href="#servicio-manicure-pedicure" aria-label="Explorar manicure y pedicure"><img src="/hero-detail-nails.png" alt="Imagen de referencia de una manicure lila con detalle de brillo" width="160" height="160" decoding="async" /></a>
     </div>
-    <nav className="hero-service-strip neon-service-strip" aria-label="Servicios destacados de la portada">{shortcuts.map(item => <a href={`#servicio-${item.target}`} key={item.target}><HeroIcon name={item.icon} /><span>{item.name}</span></a>)}</nav>
+    <nav className="hero-service-strip neon-service-strip" aria-label="Servicios destacados de la portada">{shortcuts.map(item => <a href={item.target === 'cortes' ? '/catalogo-cortes' : `#servicio-${item.target}`} key={item.target}><HeroIcon name={item.icon} /><span>{item.name}</span></a>)}</nav>
     <svg className="neon-waves" viewBox="0 0 1600 220" preserveAspectRatio="none" aria-hidden="true">
       <defs><linearGradient id="neon-purple-wave" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ce6bff" /><stop offset=".45" stopColor="#6f169f" /><stop offset="1" stopColor="#b333e7" /></linearGradient><linearGradient id="neon-green-wave"><stop stopColor="#5bbd0a" /><stop offset="1" stopColor="#aaff2c" /></linearGradient></defs>
       <path d="M0 156C420 248 650 274 1040 142S1400 18 1600 0V151C1390 125 1280 186 1030 194S390 204 0 220Z" fill="url(#neon-purple-wave)" />

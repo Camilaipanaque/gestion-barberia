@@ -6,7 +6,6 @@ import { CustomerHero, CustomerHeroHeader } from './customer-hero';
 import { FeaturedServices, ServiceShowcase, normalizeServiceName, type ServiceFamily } from './service-showcase';
 import { CustomerHttpError, customerRequest, publicCatalog } from './customer-http';
 import './customer-registration.css';
-import { HaircutCatalog } from './haircut-catalog';
 import { CustomerStore } from './customer-store';
 
 type PublicService = { id: string; nombre: string; descripcion: string | null; precio: string; duracionMinutos: number; categoria: string; publico?: string | null; imagen?: string | null; imagenAlt?: string | null };
@@ -16,6 +15,13 @@ type ClientAppointment = { id: string; fechaHora: string; estado: string; nombre
 const tones = ['sand', 'sage', 'lilac'];
 const icons: Record<string, string> = { corte: '✂', barba: '◒', paquete: '✦', coloracion: '✧', tratamiento: '✺' };
 const currency = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
+const businessDate = (daysFromToday = 0) => {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromToday);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(date);
+};
 
 export function CustomerLanding() {
   const [services, setServices] = useState<PublicService[]>([]);
@@ -38,9 +44,9 @@ export function CustomerLanding() {
   const [appointments, setAppointments] = useState<ClientAppointment[]>([]);
   const [accountMessage, setAccountMessage] = useState('');
   const [accountError, setAccountError] = useState('');
-  const [serviceId, setServiceId] = useState('');
+  const [serviceId, setServiceId] = useState(() => new URLSearchParams(window.location.search).get('servicioId') ?? '');
   const [professionalId, setProfessionalId] = useState('');
-  const [bookingDate, setBookingDate] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  const [bookingDate, setBookingDate] = useState(() => businessDate(1));
   const [slots, setSlots] = useState<Array<{ inicio: string; fin: string }>>([]);
   const [selectedSlot, setSelectedSlot] = useState('');
   const [availabilityMessage, setAvailabilityMessage] = useState('');
@@ -55,6 +61,12 @@ export function CustomerLanding() {
       setAuthOpen(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (!loadingCatalog && new URLSearchParams(window.location.search).has('servicioId') && window.location.hash === '#reservas') {
+      requestAnimationFrame(() => document.getElementById('reservas')?.scrollIntoView({ behavior: 'smooth' }));
+    }
+  }, [loadingCatalog, services]);
 
   const authenticatedRequest = <T,>(path: string, init: RequestInit = {}, token = clientToken) => customerRequest<T>(path, init, token);
 
@@ -313,8 +325,6 @@ export function CustomerLanding() {
           <p className="customer-service-note">Precios, duración y servicios se actualizan desde el catálogo de Barbers Camila.</p>
         </section>
 
-        <HaircutCatalog services={services} loading={loadingCatalog} error={catalogError} onRetry={() => setCatalogReload(value => value + 1)} onSelect={id => { setServiceId(id); setSlots([]); setSelectedSlot(''); setAvailabilityMessage(''); document.getElementById('reservas')?.scrollIntoView({ behavior: 'smooth' }); }} />
-
         <section className="customer-team">
           <div className="customer-team-heading"><span className="customer-eyebrow">EL EQUIPO</span><h2>Manos expertas,<br />buenas conversaciones.</h2></div>
           <div className="customer-team-list">
@@ -330,14 +340,15 @@ export function CustomerLanding() {
           </div>
           <div className="customer-booking-card">
             <div className="customer-booking-fields">
-              <label>Servicio<select value={serviceId} onChange={(event) => { setServiceId(event.target.value); setSlots([]); setSelectedSlot(''); setAvailabilityMessage(''); }} disabled={loadingCatalog || !services.length}><option value="">{loadingCatalog ? 'Cargando servicios…' : catalogError ? 'No se pudieron cargar los servicios' : !services.length ? 'No hay servicios activos publicados' : 'Selecciona un servicio'}</option>{services.map((service) => <option key={service.id} value={service.id}>{service.nombre} · {currency.format(Number(service.precio))}</option>)}</select></label>
-              <label>Profesional<select value={professionalId} onChange={(event) => { setProfessionalId(event.target.value); setSlots([]); setSelectedSlot(''); setAvailabilityMessage(''); }} disabled={loadingProfessionals || !professionalsForService.length}><option value="">{loadingProfessionals ? 'Cargando profesionales…' : !serviceId ? 'Primero elige un servicio' : !professionalsForService.length ? 'Sin profesionales disponibles' : 'Selecciona profesional'}</option>{professionalsForService.map((professional) => <option key={professional.id} value={professional.id}>{professional.nombre}</option>)}</select></label>
-              <label>Fecha<input type="date" min={new Date().toISOString().slice(0, 10)} value={bookingDate} onChange={(event) => { setBookingDate(event.target.value); setSlots([]); setAvailabilityMessage(''); }} /></label>
+              <label>Servicio<select required value={serviceId} onChange={(event) => { setServiceId(event.target.value); setSlots([]); setSelectedSlot(''); setAvailabilityMessage(''); }} disabled={loadingCatalog || !services.length}><option value="">{loadingCatalog ? 'Cargando servicios…' : catalogError ? 'No se pudieron cargar los servicios' : !services.length ? 'No hay servicios activos publicados' : 'Selecciona un servicio'}</option>{services.map((service) => <option key={service.id} value={service.id}>{service.nombre} · {currency.format(Number(service.precio))}</option>)}</select></label>
+              <label>Profesional<select required value={professionalId} onChange={(event) => { setProfessionalId(event.target.value); setSlots([]); setSelectedSlot(''); setAvailabilityMessage(''); }} disabled={loadingProfessionals || !professionalsForService.length}><option value="">{loadingProfessionals ? 'Cargando profesionales…' : !serviceId ? 'Primero elige un servicio' : !professionalsForService.length ? 'Sin profesionales disponibles' : 'Selecciona profesional'}</option>{professionalsForService.map((professional) => <option key={professional.id} value={professional.id}>{professional.nombre}</option>)}</select></label>
+              <label>Fecha<input type="date" required min={businessDate()} value={bookingDate} onChange={(event) => { setBookingDate(event.target.value); setSlots([]); setSelectedSlot(''); setAvailabilityMessage(''); }} /></label>
               <button className="customer-primary" onClick={() => void searchAvailability()} disabled={!serviceId || !services.some(service => service.id === serviceId) || !professionalId || !bookingDate || loadingCatalog || loadingProfessionals || !!catalogError || !!professionalError}>Ver horarios <span>→</span></button>
             </div>
             {catalogError && <p className="customer-booking-message" role="alert">No se pudieron cargar los servicios. {catalogError}</p>}
             {!loadingCatalog && !catalogError && !services.length && <p className="customer-booking-message" role="status">No hay servicios activos publicados para reservar. El equipo debe registrar o activar los servicios reales.</p>}
             {professionalError && <p className="customer-booking-message" role="alert">{professionalError}</p>}
+            {serviceId && !loadingProfessionals && !professionalError && !professionalsForService.length && <p className="customer-booking-message" role="status">Este corte todavía no está asignado a un profesional activo. El equipo debe asignarlo desde Profesionales y configurar su horario.</p>}
             {(catalogError || professionalError) && <button className="customer-retry" onClick={() => setCatalogReload(value => value + 1)}>Reintentar carga de reservas</button>}
             {availabilityMessage && <p className="customer-booking-message" role="status">{availabilityMessage}</p>}
             {slots.length > 0 && <div className="customer-slot-picker"><b>Horarios disponibles</b><div>{slots.map((slot) => <button key={slot.inicio} className={selectedSlot === slot.inicio ? 'selected' : ''} onClick={() => setSelectedSlot(slot.inicio)}>{slot.inicio}</button>)}</div></div>}

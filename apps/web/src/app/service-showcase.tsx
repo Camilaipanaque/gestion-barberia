@@ -17,6 +17,7 @@ export const serviceFamilies = [
 
 export type ServiceFamily = typeof serviceFamilies[number];
 export const normalizeServiceName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const haircutCategory = (key: string) => ['caballeros', 'damas', 'ninos'].includes(key) ? key : null;
 
 function ServicePhoto({ family }: { family: ServiceFamily }) {
   const [failed, setFailed] = useState(false);
@@ -31,13 +32,13 @@ export function FeaturedServices() {
     <div className="showcase-heading"><div><span className="customer-eyebrow">INSPÍRATE PARA TU PRÓXIMA VISITA</span><h2 id="featured-services-title">Pequeños detalles. Grandes cambios.</h2></div><a href="#servicios">Explora los servicios <span aria-hidden="true">↗</span></a></div>
     <div className="showcase-featured-grid">{['peinados', 'manicure-pedicure', 'caballeros'].map((key) => {
       const family = serviceFamilies.find((item) => item.key === key)!;
-      return <article className="showcase-featured-card" key={key}><ServicePhoto family={family} /><div className="showcase-featured-copy"><small>ESTILO & CUIDADO</small><h3>{family.name}</h3><a href={`#servicio-${family.key}`} aria-label={`Explorar ${family.name}`}>Descubre más <span aria-hidden="true">↗</span></a></div></article>;
+      return <article className="showcase-featured-card" key={key}><ServicePhoto family={family} /><div className="showcase-featured-copy"><small>ESTILO & CUIDADO</small><h3>{family.name}</h3><a href={family.key === 'caballeros' ? '/catalogo-cortes?categoria=caballeros' : `#servicio-${family.key}`} aria-label={`Explorar ${family.name}`}>Descubre más <span aria-hidden="true">↗</span></a></div></article>;
     })}</div>
   </section>;
 }
 
 export function ServiceShowcase({ onSelect }: { onSelect: (family: ServiceFamily) => void }) {
   return <><div className="showcase-services-grid">{serviceFamilies.map((family) => <article className="showcase-service-card" id={`servicio-${family.key}`} key={family.key}>
-    <ServicePhoto family={family} /><div className="showcase-service-copy"><h3>{family.name}</h3><p>{family.description}</p><a className="showcase-service-link" href="#catalogo-servicios" onClick={() => onSelect(family)} aria-label={`Ver servicio: ${family.name}`}>Ver servicio <span aria-hidden="true">↗</span></a></div>
+    <ServicePhoto family={family} /><div className="showcase-service-copy"><h3>{family.name}</h3><p>{family.description}</p><a className="showcase-service-link" href={haircutCategory(family.key) ? `/catalogo-cortes?categoria=${haircutCategory(family.key)}` : '#catalogo-servicios'} onClick={() => { if (!haircutCategory(family.key)) onSelect(family); }} aria-label={`Ver servicio: ${family.name}`}>Ver servicio <span aria-hidden="true">↗</span></a></div>
   </article>)}</div><p className="showcase-photo-note">Fotografías de referencia; no representan resultados del salón. La disponibilidad y los precios se consultan en el catálogo publicado. <a href="/services/credits.json" target="_blank" rel="noreferrer">Créditos y licencia de las fotografías</a>.</p></>;
 }

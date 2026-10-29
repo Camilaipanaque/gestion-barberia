@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsDateString, IsEnum, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
+import { IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
 import { EstadoCita } from '../../../domain/estado-cita';
 
 export class ConsultaCitasDto {
@@ -19,6 +19,10 @@ export class ConsultaCitasDto {
   @IsOptional()
   @IsEnum(EstadoCita)
   estado?: EstadoCita;
+
+  @IsOptional()
+  @IsIn(['true'])
+  soloFuturas?: string;
 
   @IsOptional()
   @Type(() => Number)

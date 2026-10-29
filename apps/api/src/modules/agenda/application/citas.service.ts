@@ -92,6 +92,9 @@ export class CitasService {
       builder.andWhere('profesional.id = :profesionalId', { profesionalId: query.profesionalId });
     }
     if (query.estado) builder.andWhere('cita.estado = :estado', { estado: query.estado });
+    if (query.soloFuturas === 'true') {
+      builder.andWhere('cita.inicio > :ahora', { ahora: new Date() });
+    }
     if (identidad.user.role === UserRole.BARBER) {
       builder.andWhere('usuario.id = :userId', { userId: identidad.user.id });
     }
