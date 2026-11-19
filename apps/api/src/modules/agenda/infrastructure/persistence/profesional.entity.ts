@@ -19,9 +19,12 @@ export class ProfesionalEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @OneToOne(() => UserEntity, { eager: true })
+  @OneToOne(() => UserEntity, { eager: true, nullable: true })
   @JoinColumn({ name: 'user_id', foreignKeyConstraintName: 'fk_professionals_user' })
-  usuario!: UserEntity;
+  usuario!: UserEntity | null;
+
+  @Column({ name: 'display_name', type: 'varchar', length: 120 })
+  nombre!: string;
 
   @Column({ type: 'varchar', length: 120, nullable: true })
   especialidad!: string | null;

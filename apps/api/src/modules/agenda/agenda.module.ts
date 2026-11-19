@@ -5,6 +5,7 @@ import { ServiciosService } from './application/servicios.service';
 import { ServicioEntity } from './infrastructure/persistence/servicio.entity';
 import { ProfesionalEntity } from './infrastructure/persistence/profesional.entity';
 import { HorarioProfesionalEntity } from './infrastructure/persistence/horario-profesional.entity';
+import { ExcepcionHorarioProfesionalEntity } from './infrastructure/persistence/excepcion-horario-profesional.entity';
 import { BloqueoProfesionalEntity } from './infrastructure/persistence/bloqueo-profesional.entity';
 import { CitaEntity } from './infrastructure/persistence/cita.entity';
 import { ServiciosController } from './interface/http/servicios.controller';
@@ -21,6 +22,7 @@ import { CatalogoPublicoController } from './interface/http/catalogo-publico.con
       ServicioEntity,
       ProfesionalEntity,
       HorarioProfesionalEntity,
+      ExcepcionHorarioProfesionalEntity,
       BloqueoProfesionalEntity,
       CitaEntity,
       UserEntity,

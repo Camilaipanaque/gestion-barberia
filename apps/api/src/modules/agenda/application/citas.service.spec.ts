@@ -5,10 +5,11 @@ import { UserRole } from '../../identidad/domain/user-role';
 import { EstadoCita } from '../domain/estado-cita';
 import { CitaEntity } from '../infrastructure/persistence/cita.entity';
 import { BloqueoProfesionalEntity } from '../infrastructure/persistence/bloqueo-profesional.entity';
-import { HorarioProfesionalEntity } from '../infrastructure/persistence/horario-profesional.entity';
 import { ProfesionalEntity } from '../infrastructure/persistence/profesional.entity';
 import { ServicioEntity } from '../infrastructure/persistence/servicio.entity';
 import { CitasService } from './citas.service';
+import { ProfesionalesService } from './profesionales.service';
+import { limaDate, limaDateTime } from './business-time';
 
 describe('[Component:Agenda][Core][Fast] CitasService', () => {
   const citaBuilder = {
@@ -20,7 +21,7 @@ describe('[Component:Agenda][Core][Fast] CitasService', () => {
   const profesionalRepo = { findOne: jest.fn() };
   const clienteRepo = { findOne: jest.fn() };
   const servicioRepo = { findOne: jest.fn() };
-  const horarioRepo = { find: jest.fn() };
+  const horariosService = { obtenerHorariosEfectivos: jest.fn() };
   const bloqueoRepo = { find: jest.fn() };
   const appointmentManagerRepo = {
     create: jest.fn((value) => value),
@@ -33,7 +34,6 @@ describe('[Component:Agenda][Core][Fast] CitasService', () => {
       if (entity === ProfesionalEntity) return profesionalRepo;
       if (entity === ClienteEntity) return clienteRepo;
       if (entity === ServicioEntity) return servicioRepo;
-      if (entity === HorarioProfesionalEntity) return horarioRepo;
       if (entity === BloqueoProfesionalEntity) return bloqueoRepo;
       return appointmentManagerRepo;
     }),
@@ -60,10 +60,7 @@ describe('[Component:Agenda][Core][Fast] CitasService', () => {
       precio: '35.00',
       duracionMinutos: 30,
     });
-    horarioRepo.find.mockImplementation(() => {
-      const inicio = new Date(fechaHora);
-      return Promise.resolve([{ diaSemana: inicio.getDay(), inicio: '09:00:00', fin: '18:00:00' }]);
-    });
+    horariosService.obtenerHorariosEfectivos.mockResolvedValue([{ inicio: '00:00', fin: '23:59' }]);
     bloqueoRepo.find.mockResolvedValue([]);
     asignacionBuilder.select.mockReturnThis();
     asignacionBuilder.from.mockReturnThis();
@@ -83,6 +80,7 @@ describe('[Component:Agenda][Core][Fast] CitasService', () => {
     service = new CitasService(
       citasRepo as unknown as Repository<CitaEntity>,
       dataSource as unknown as DataSource,
+      horariosService as unknown as ProfesionalesService,
     );
   });
 
@@ -130,6 +128,23 @@ describe('[Component:Agenda][Core][Fast] CitasService', () => {
       servicioId: 'service-1',
       fechaHora,
     })).rejects.toBeInstanceOf(ConflictException);
+    expect(appointmentManagerRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('rechaza citas de martes aunque existiera un turno semanal antiguo', async () => {
+    const today = limaDate(new Date());
+    const tuesday = new Date(`${today}T00:00:00Z`);
+    const daysUntilTuesday = (2 - tuesday.getUTCDay() + 7) % 7 || 7;
+    tuesday.setUTCDate(tuesday.getUTCDate() + daysUntilTuesday);
+    const date = tuesday.toISOString().slice(0, 10);
+    const fechaMartes = limaDateTime(date, '10:00').toISOString();
+
+    await expect(service.crear({
+      clienteId: 'client-1',
+      profesionalId: 'professional-1',
+      servicioId: 'service-1',
+      fechaHora: fechaMartes,
+    })).rejects.toThrow('Los martes permanecen cerrados');
     expect(appointmentManagerRepo.save).not.toHaveBeenCalled();
   });
 

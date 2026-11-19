@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsInt, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsInt, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
 
 export class IntervaloHorarioDto {
   @IsInt()
@@ -14,10 +14,16 @@ export class IntervaloHorarioDto {
   fin!: string;
 }
 
-export class ConfigurarHorariosDto {
+export class PrevisualizarHorariosDto {
   @IsArray()
   @ArrayMaxSize(70)
   @ValidateNested({ each: true })
   @Type(() => IntervaloHorarioDto)
   horarios!: IntervaloHorarioDto[];
+}
+
+export class ConfigurarHorariosDto extends PrevisualizarHorariosDto {
+  @IsString()
+  @Length(64, 64)
+  tokenConfirmacion!: string;
 }

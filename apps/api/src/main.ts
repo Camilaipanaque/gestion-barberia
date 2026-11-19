@@ -3,6 +3,8 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
+process.env.TZ = 'America/Lima';
+
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   const prefix = process.env.API_PREFIX ?? 'api';

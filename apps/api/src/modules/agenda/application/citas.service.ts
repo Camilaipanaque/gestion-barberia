@@ -13,19 +13,21 @@ import { AuthenticatedRequest } from '../../identidad/interface/http/auth.guard'
 import { EstadoCita } from '../domain/estado-cita';
 import { BloqueoProfesionalEntity } from '../infrastructure/persistence/bloqueo-profesional.entity';
 import { CitaEntity } from '../infrastructure/persistence/cita.entity';
-import { HorarioProfesionalEntity } from '../infrastructure/persistence/horario-profesional.entity';
 import { ProfesionalEntity } from '../infrastructure/persistence/profesional.entity';
 import { ServicioEntity } from '../infrastructure/persistence/servicio.entity';
 import { CancelarCitaDto } from '../interface/http/dto/cancelar-cita.dto';
 import { ConsultaCitasDto } from '../interface/http/dto/consulta-citas.dto';
 import { CrearCitaDto } from '../interface/http/dto/crear-cita.dto';
 import { ReprogramarCitaDto } from '../interface/http/dto/reprogramar-cita.dto';
+import { ProfesionalesService } from './profesionales.service';
+import { limaDate, limaMinute, limaWeekday } from './business-time';
 
 @Injectable()
 export class CitasService {
   constructor(
     @InjectRepository(CitaEntity) private readonly citas: Repository<CitaEntity>,
     private readonly dataSource: DataSource,
+    private readonly profesionales: ProfesionalesService,
   ) {}
 
   async crear(input: CrearCitaDto) {
@@ -60,7 +62,7 @@ export class CitasService {
         fin,
         estado: EstadoCita.PENDING,
         nombreServicio: servicio.nombre,
-        nombreProfesional: profesional.usuario.fullName,
+        nombreProfesional: profesional.nombre || profesional.usuario?.fullName || 'Profesional',
         precio: servicio.precio,
         duracionMinutos: servicio.duracionMinutos,
         notas: input.notas?.trim() || null,
@@ -222,15 +224,18 @@ export class CitasService {
     fin: Date,
     ignorarCitaId?: string,
   ): Promise<void> {
-    if (inicio.toDateString() !== fin.toDateString()) {
+    if (limaDate(inicio) !== limaDate(fin)) {
       throw new BadRequestException('La cita debe finalizar el mismo día en que comienza.');
     }
-    const diaSemana = inicio.getDay();
-    const desdeMinuto = inicio.getHours() * 60 + inicio.getMinutes();
-    const hastaMinuto = fin.getHours() * 60 + fin.getMinutes();
-    const horarios = await manager.getRepository(HorarioProfesionalEntity).find({
-      where: { profesional: { id: profesionalId }, diaSemana },
-    });
+    const diaSemana = limaWeekday(inicio);
+    if (diaSemana === 2) throw new BadRequestException('Los martes permanecen cerrados y no se pueden reservar citas.');
+    const desdeMinuto = limaMinute(inicio);
+    const hastaMinuto = limaMinute(fin);
+    const horarios = await this.profesionales.obtenerHorariosEfectivos(
+      profesionalId,
+      limaDate(inicio),
+      manager,
+    );
     if (!horarios.some((horario) => desdeMinuto >= minutos(horario.inicio) && hastaMinuto <= minutos(horario.fin))) {
       throw new BadRequestException('La cita no está dentro del horario de trabajo del profesional.');
     }
@@ -271,7 +276,7 @@ export class CitasService {
   private verificarAcceso(cita: CitaEntity, identidad: AuthenticatedRequest['identity']): void {
     if (
       identidad.user.role === UserRole.BARBER &&
-      cita.profesional.usuario.id !== identidad.user.id
+      cita.profesional.usuario?.id !== identidad.user.id
     ) {
       throw new ForbiddenException('Solo puedes consultar o finalizar tus propias citas.');
     }

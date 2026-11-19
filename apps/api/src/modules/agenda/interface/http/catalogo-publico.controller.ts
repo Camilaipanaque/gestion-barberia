@@ -45,9 +45,9 @@ export class CatalogoPublicoController {
   @Get('profesionales')
   async listarProfesionales() {
     const items = await this.profesionales.listar();
-    return items.map(({ id, usuario, especialidad, descripcion, servicios }) => ({
+    return items.map(({ id, nombre, usuario, especialidad, descripcion, servicios }) => ({
       id,
-      nombre: usuario.fullName,
+      nombre: nombre || usuario?.fullName || 'Profesional',
       especialidad,
       descripcion,
       servicios: servicios.map(({ id: servicioId, nombre, duracionMinutos, precio }) => ({

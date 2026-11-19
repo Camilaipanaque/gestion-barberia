@@ -5,6 +5,12 @@ export class ActualizarProfesionalDto {
   @IsString()
   @MinLength(2)
   @MaxLength(120)
+  nombre?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
   especialidad?: string | null;
 
   @IsOptional()
@@ -15,4 +21,8 @@ export class ActualizarProfesionalDto {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  confirmarDesactivacion?: boolean;
 }

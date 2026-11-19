@@ -10,6 +10,7 @@ import { AgendaModule } from './modules/agenda/agenda.module';
 import { ServicioEntity } from './modules/agenda/infrastructure/persistence/servicio.entity';
 import { ProfesionalEntity } from './modules/agenda/infrastructure/persistence/profesional.entity';
 import { HorarioProfesionalEntity } from './modules/agenda/infrastructure/persistence/horario-profesional.entity';
+import { ExcepcionHorarioProfesionalEntity } from './modules/agenda/infrastructure/persistence/excepcion-horario-profesional.entity';
 import { BloqueoProfesionalEntity } from './modules/agenda/infrastructure/persistence/bloqueo-profesional.entity';
 import { CitaEntity } from './modules/agenda/infrastructure/persistence/cita.entity';
 import { InventarioModule } from './modules/inventario/inventario.module';
@@ -42,6 +43,7 @@ import { ReportesModule } from './modules/reportes/reportes.module';
         ServicioEntity,
         ProfesionalEntity,
         HorarioProfesionalEntity,
+        ExcepcionHorarioProfesionalEntity,
         BloqueoProfesionalEntity,
         CitaEntity,
         ProductoEntity,

@@ -1,12 +1,11 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
-import { UserRole } from '../../identidad/domain/user-role';
-import { UserEntity } from '../../identidad/infrastructure/persistence/user.entity';
 import { ServicioEntity } from '../infrastructure/persistence/servicio.entity';
 import { BloqueoProfesionalEntity } from '../infrastructure/persistence/bloqueo-profesional.entity';
 import { CitaEntity } from '../infrastructure/persistence/cita.entity';
 import { HorarioProfesionalEntity } from '../infrastructure/persistence/horario-profesional.entity';
 import { ProfesionalEntity } from '../infrastructure/persistence/profesional.entity';
+import { ExcepcionHorarioProfesionalEntity } from '../infrastructure/persistence/excepcion-horario-profesional.entity';
 import { ProfesionalesService } from './profesionales.service';
 
 describe('[Component:Profesionales][Core][Fast] ProfesionalesService', () => {
@@ -16,14 +15,18 @@ describe('[Component:Profesionales][Core][Fast] ProfesionalesService', () => {
     create: jest.fn((value) => value),
     save: jest.fn((value) => Promise.resolve(value)),
   };
-  const usuarios = { findOne: jest.fn() };
   const servicios = { findBy: jest.fn(), findOne: jest.fn() };
   const horarios = { find: jest.fn() };
-  const bloqueos = { find: jest.fn(), create: jest.fn((value) => value), save: jest.fn() };
-  const citas = { find: jest.fn() };
+  const bloqueos = { find: jest.fn(), findOne: jest.fn(), create: jest.fn((value) => value), save: jest.fn(), remove: jest.fn() };
+  const citas = { find: jest.fn(), count: jest.fn() };
+  const excepciones = { find: jest.fn(), findOne: jest.fn() };
+  const manager = {
+    getRepository: jest.fn((entity) => entity === ExcepcionHorarioProfesionalEntity ? excepciones : horarios),
+  };
   const dataSource = {
     transaction: jest.fn(),
     createQueryBuilder: jest.fn(),
+    manager,
   };
   let service: ProfesionalesService;
 
@@ -32,30 +35,30 @@ describe('[Component:Profesionales][Core][Fast] ProfesionalesService', () => {
     profesionales.create.mockImplementation((value) => value);
     profesionales.save.mockImplementation((value) => Promise.resolve(value));
     bloqueos.create.mockImplementation((value) => value);
+    excepciones.find.mockResolvedValue([]);
     service = new ProfesionalesService(
       profesionales as unknown as Repository<ProfesionalEntity>,
-      usuarios as unknown as Repository<UserEntity>,
       servicios as unknown as Repository<ServicioEntity>,
       horarios as unknown as Repository<HorarioProfesionalEntity>,
       bloqueos as unknown as Repository<BloqueoProfesionalEntity>,
       citas as unknown as Repository<CitaEntity>,
+      excepciones as unknown as Repository<ExcepcionHorarioProfesionalEntity>,
       dataSource as unknown as DataSource,
     );
   });
 
-  it('crea perfil para una cuenta activa con rol barbero', async () => {
-    const usuario = { id: 'user-1', role: UserRole.BARBER, active: true };
-    usuarios.findOne.mockResolvedValue(usuario);
+  it('crea un perfil profesional sin cuenta de acceso', async () => {
     profesionales.findOne.mockResolvedValue(null);
 
     const result = await service.crear({
-      usuarioId: 'user-1',
+      nombre: 'Camila Ipanaque Lecarnaque',
       especialidad: '  Degradados  ',
       descripcion: '  Perfil demo  ',
     });
 
     expect(result).toMatchObject({
-      usuario,
+      usuario: null,
+      nombre: 'Camila Ipanaque Lecarnaque',
       especialidad: 'Degradados',
       descripcion: 'Perfil demo',
       activo: true,
@@ -64,29 +67,31 @@ describe('[Component:Profesionales][Core][Fast] ProfesionalesService', () => {
     expect(profesionales.save).toHaveBeenCalledTimes(1);
   });
 
-  it('rechaza usuarios que no sean barberos activos', async () => {
-    usuarios.findOne.mockResolvedValue({ id: 'user-2', role: UserRole.RECEPTION, active: true });
-
-    await expect(service.crear({ usuarioId: 'user-2' })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-    expect(profesionales.save).not.toHaveBeenCalled();
-  });
-
-  it('rechaza un segundo perfil para la misma cuenta', async () => {
-    usuarios.findOne.mockResolvedValue({ id: 'user-1', role: UserRole.BARBER, active: true });
+  it('rechaza profesionales duplicados por nombre', async () => {
     profesionales.findOne.mockResolvedValue({ id: 'professional-1' });
 
-    await expect(service.crear({ usuarioId: 'user-1' })).rejects.toBeInstanceOf(
+    await expect(service.crear({ nombre: 'Camila Ipanaque Lecarnaque' })).rejects.toBeInstanceOf(
       ConflictException,
     );
+  });
+
+  it('requiere confirmación explícita para desactivar con citas futuras', async () => {
+    citas.count.mockResolvedValue(1);
+    profesionales.findOne.mockResolvedValue({ id: 'professional-1', nombre: 'Profesional', activo: true });
+
+    await expect(service.actualizar('professional-1', { activo: false })).rejects.toThrow('tiene 1 cita(s) futura(s)');
+    expect(profesionales.save).not.toHaveBeenCalled();
+
+    profesionales.findOne.mockResolvedValue({ id: 'professional-1', nombre: 'Profesional', activo: true });
+    await service.actualizar('professional-1', { activo: false, confirmarDesactivacion: true });
+    expect(profesionales.save).toHaveBeenCalledWith(expect.objectContaining({ activo: false }));
   });
 
   it('valida y rechaza horarios de trabajo superpuestos antes de persistir', async () => {
     profesionales.findOne.mockResolvedValue({ id: 'professional-1', activo: true });
 
     await expect(
-      service.configurarHorarios('professional-1', {
+      service.previsualizarHorarios('professional-1', {
         horarios: [
           { diaSemana: 1, inicio: '09:00', fin: '13:00' },
           { diaSemana: 1, inicio: '12:30', fin: '17:00' },
@@ -96,26 +101,13 @@ describe('[Component:Profesionales][Core][Fast] ProfesionalesService', () => {
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 
-  it('reemplaza horarios de forma transaccional', async () => {
-    const profesional = { id: 'professional-1', activo: true };
-    profesionales.findOne.mockResolvedValue(profesional);
-    const repository = {
-      delete: jest.fn().mockResolvedValue(undefined),
-      create: jest.fn((value) => value),
-      save: jest.fn((value) => Promise.resolve(value)),
-    };
-    dataSource.transaction.mockImplementation((callback) =>
-      callback({ getRepository: () => repository }),
-    );
+  it('mantiene el martes cerrado en el horario habitual', async () => {
+    profesionales.findOne.mockResolvedValue({ id: 'professional-1', activo: true });
 
-    await service.configurarHorarios('professional-1', {
-      horarios: [{ diaSemana: 1, inicio: '09:00', fin: '13:00' }],
-    });
-
-    expect(repository.delete).toHaveBeenCalledWith({ profesional: { id: 'professional-1' } });
-    expect(repository.save).toHaveBeenCalledWith([
-      { profesional, diaSemana: 1, inicio: '09:00', fin: '13:00' },
-    ]);
+    await expect(service.previsualizarHorarios('professional-1', {
+      horarios: [{ diaSemana: 2, inicio: '09:00', fin: '13:00' }],
+    })).rejects.toThrow('Los martes permanecen cerrados');
+    expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 
   it('calcula turnos del servicio después de restar un período no disponible', async () => {
