@@ -7,6 +7,7 @@ import { FeaturedServices, ServiceShowcase, normalizeServiceName, type ServiceFa
 import { CustomerHttpError, customerRequest, publicCatalog } from './customer-http';
 import './customer-registration.css';
 import { CustomerStore } from './customer-store';
+import { FeedbackCustomerSection } from './feedback-customer-section';
 
 type PublicService = { id: string; nombre: string; descripcion: string | null; precio: string; duracionMinutos: number; categoria: string; publico?: string | null; imagen?: string | null; imagenAlt?: string | null };
 type PublicProfessional = { id: string; nombre: string; especialidad: string | null; descripcion: string | null; servicios: Array<{ id: string }> };
@@ -52,6 +53,7 @@ export function CustomerLanding() {
   const [availabilityMessage, setAvailabilityMessage] = useState('');
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingMessage, setBookingMessage] = useState('');
+  const [reservationCode, setReservationCode] = useState('');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -235,16 +237,18 @@ export function CustomerLanding() {
     }
     setBookingBusy(true);
     setBookingMessage('');
+    setReservationCode('');
     try {
       const fechaHora = new Date(`${bookingDate}T${selectedSlot}:00-05:00`).toISOString();
-      await authenticatedRequest('/api/citas/mias', {
+      const reservation = await authenticatedRequest<ClientAppointment>('/api/citas/mias', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ profesionalId: professionalId, servicioId: serviceId, fechaHora }),
       });
       await loadMyAccount(clientToken);
       setSelectedSlot('');
-      setBookingMessage('¡Cita solicitada! La encontrarás en “Mis citas”.');
+      setReservationCode(reservation.id);
+      setBookingMessage('¡Solicitud de cita enviada! Estado: Pendiente. La encontrarás en “Mis citas”.');
     } catch (error) {
       setBookingMessage(error instanceof Error ? error.message : 'No se pudo reservar este horario.');
     } finally {
@@ -341,7 +345,7 @@ export function CustomerLanding() {
           <div className="customer-booking-card">
             <div className="customer-booking-fields">
               <label>Servicio<select required value={serviceId} onChange={(event) => { setServiceId(event.target.value); setSlots([]); setSelectedSlot(''); setAvailabilityMessage(''); }} disabled={loadingCatalog || !services.length}><option value="">{loadingCatalog ? 'Cargando servicios…' : catalogError ? 'No se pudieron cargar los servicios' : !services.length ? 'No hay servicios activos publicados' : 'Selecciona un servicio'}</option>{services.map((service) => <option key={service.id} value={service.id}>{service.nombre} · {currency.format(Number(service.precio))}</option>)}</select></label>
-              <label>Profesional<select required value={professionalId} onChange={(event) => { setProfessionalId(event.target.value); setSlots([]); setSelectedSlot(''); setAvailabilityMessage(''); }} disabled={loadingProfessionals || !professionalsForService.length}><option value="">{loadingProfessionals ? 'Cargando profesionales…' : !serviceId ? 'Primero elige un servicio' : !professionalsForService.length ? 'Sin profesionales disponibles' : 'Selecciona profesional'}</option>{professionalsForService.map((professional) => <option key={professional.id} value={professional.id}>{professional.nombre}</option>)}</select></label>
+              <label>Profesional<select required value={professionalId} onChange={(event) => { setProfessionalId(event.target.value); setSlots([]); setSelectedSlot(''); setAvailabilityMessage(''); }} disabled={loadingProfessionals || !professionalsForService.length}><option value="">{loadingProfessionals ? 'Cargando profesionales…' : !serviceId ? 'Primero elige un servicio' : !professionalsForService.length ? 'Sin profesionales disponibles' : 'Selecciona profesional'}</option>{professionalsForService.map((professional) => <option key={professional.id} value={professional.id}>{professional.nombre}{professional.especialidad ? ` · ${professional.especialidad}` : ''}</option>)}</select></label>
               <label>Fecha<input type="date" required min={businessDate()} value={bookingDate} onChange={(event) => { setBookingDate(event.target.value); setSlots([]); setSelectedSlot(''); setAvailabilityMessage(''); }} /></label>
               <button className="customer-primary" onClick={() => void searchAvailability()} disabled={!serviceId || !services.some(service => service.id === serviceId) || !professionalId || !bookingDate || loadingCatalog || loadingProfessionals || !!catalogError || !!professionalError}>Ver horarios <span>→</span></button>
             </div>
@@ -353,7 +357,7 @@ export function CustomerLanding() {
             {availabilityMessage && <p className="customer-booking-message" role="status">{availabilityMessage}</p>}
             {slots.length > 0 && <div className="customer-slot-picker"><b>Horarios disponibles</b><div>{slots.map((slot) => <button key={slot.inicio} className={selectedSlot === slot.inicio ? 'selected' : ''} onClick={() => setSelectedSlot(slot.inicio)}>{slot.inicio}</button>)}</div></div>}
             {slots.length > 0 && <div className="customer-confirm-row"><span>{account ? `Reservando como ${account.fullName}` : 'Inicia sesión para confirmar tu horario.'}</span><button className="customer-primary" onClick={() => void reserveSlot()} disabled={!selectedSlot || bookingBusy}>{bookingBusy ? 'Reservando…' : 'Confirmar cita'} <span>→</span></button></div>}
-            {bookingMessage && <p className="customer-booking-message" role="status">{bookingMessage}</p>}
+            {bookingMessage && <p className="customer-booking-message" role="status">{bookingMessage}{reservationCode && <> Código de reserva: <strong>{reservationCode}</strong>.</>}</p>}
             {!account && <button className="customer-text-button" onClick={() => { setAuthMode('login'); setAuthError(''); setAuthOpen(true); }}>¿Ya tienes cuenta? Inicia sesión para ver tus citas.</button>}
           </div>
         </section>
@@ -387,7 +391,8 @@ export function CustomerLanding() {
         </section>
       </main>
 
-      <footer className="customer-footer"><a className="customer-brand" href="/"><span className="customer-brand-mark">B.</span><span>BARBERS SHOP <b>CAMILA</b></span></a><span>Hecho con cuidado, para ti.</span><a href="#reservas">Reservas para clientes</a></footer>
+      <FeedbackCustomerSection token={clientToken} account={account} onSignIn={() => { setAuthMode('login'); setAuthError(''); setAuthOpen(true); }} />
+      <footer className="customer-footer"><a className="customer-brand" href="/"><span className="customer-brand-mark">B.</span><span>BARBERS SHOP <b>CAMILA</b></span></a><span>Hecho con cuidado, para ti.</span><a href="#reservas">Reservas para clientes</a><a href="#opiniones">Opiniones y reclamos</a></footer>
 
       {authOpen && <div className="customer-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !authBusy) setAuthOpen(false); }}>
         <section className="customer-auth-modal" role="dialog" aria-modal="true" aria-labelledby="customer-auth-title">

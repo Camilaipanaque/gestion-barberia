@@ -27,9 +27,15 @@ export class VentaEntity {
   @ManyToOne(() => UserEntity, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'user_id' }) cajero!: UserEntity;
 
+  @Column({ name: 'paid_at', type: 'datetime', precision: 6, nullable: true }) pagadoEn!: Date | null;
+
+  @ManyToOne(() => UserEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'paid_by_user_id', foreignKeyConstraintName: 'fk_sales_paid_by_user' })
+  pagadoPor!: UserEntity | null;
+
   @Column({ type: 'decimal', precision: 10, scale: 2 }) total!: string;
 
-  @Column({ name: 'payment_method', type: 'enum', enum: MetodoPago }) metodoPago!: MetodoPago;
+  @Column({ name: 'payment_method', type: 'enum', enum: MetodoPago, nullable:true }) metodoPago!: MetodoPago | null;
 
   @Column({ name: 'status', type: 'varchar', length: 20, default: 'pagada' }) estado!: string;
 

@@ -5,9 +5,9 @@ export class CustomerHttpError extends Error {
 export async function customerRequest<T>(path: string, init: RequestInit = {}, token = ''): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, { ...init, headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+    response = await fetch(path, { ...init, signal: init.signal ?? AbortSignal.timeout(15000), headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   } catch {
-    throw new CustomerHttpError('No pudimos conectar con el servidor. Intenta nuevamente en unos momentos.', 0);
+    throw new CustomerHttpError('La solicitud tardó demasiado o no pudimos conectar con el servidor. Intenta nuevamente en unos momentos.', 0);
   }
   const result = await response.json().catch(() => null);
   if (!response.ok) {

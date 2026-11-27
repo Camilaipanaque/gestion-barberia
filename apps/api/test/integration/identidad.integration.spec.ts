@@ -16,7 +16,7 @@ import { TipoDocumento } from '../../src/modules/clientes/domain/tipo-documento'
 
 config({ path: '.env.test.local' });
 
-describe('Identidad y Clientes + MySQL (integration)', () => {
+describe('[Core][Slow][Identity] Identidad y Clientes + MySQL (integration)', () => {
   let container: StartedMySqlContainer | undefined;
   let moduleRef: TestingModule;
   let identidad: IdentidadService;

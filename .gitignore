@@ -36,6 +36,9 @@ blob-report/
 # Datos locales (Docker)
 infrastructure/docker/data/
 
+# Copia defectuosa de integración; no recorrer ni publicar
+/_integracion_barbers_camila_2026-11-26/
+
 # Fotografías subidas desde administración (respaldar como datos persistentes)
 apps/api/uploads/
 apps/api/uploads/product-photos/

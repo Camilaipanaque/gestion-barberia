@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { ReportesService } from './reportes.service';
 
-describe('ReportesService', () => {
+describe('[Component:Reportes][Minor][Fast] ReportesService', () => {
   const dataSource = { query: jest.fn() };
   let service: ReportesService;
 

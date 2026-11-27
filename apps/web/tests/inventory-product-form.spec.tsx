@@ -43,7 +43,13 @@ describe('Formulario de producto del inventario', () => {
         products = [{ ...savedProduct, ...payload, precio: String(payload.precio ?? savedProduct.precio) }];
         return response({ id: productId });
       }
+      if (url === `/api/inventario/productos/${productId}` && init?.method === 'PATCH') {
+        const payload = JSON.parse(String(init.body)) as Partial<typeof savedProduct>;
+        products = products.map((product) => product.id === productId ? { ...product, ...payload } : product);
+        return response({ id: productId });
+      }
       if (url.endsWith(`/api/inventario/productos/${productId}/imagen`) && init?.method === 'POST') {
+        products = products.map((product) => product.id === productId ? { ...product, imagen: savedProduct.imagen } : product);
         return response({ imagen: savedProduct.imagen });
       }
       throw new Error(`Solicitud inesperada en prueba aislada: ${url}`);
@@ -78,6 +84,34 @@ describe('Formulario de producto del inventario', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('reservados para pruebas');
     expect(fetchMock.mock.calls.some(([url, init]) => String(url) === '/api/inventario/productos' && init?.method === 'POST')).toBe(false);
+  });
+
+  it('permite actualizar la fotografía de un producto existente conservando su SKU DEMO-', async () => {
+    products = [{ ...savedProduct, sku: 'DEMO-REAL-001', imagen: '' }];
+    render(<InventoryApp />);
+    await waitFor(() => expect(screen.getByText('API conectada')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Crema hidratante' }));
+
+    const photo = new window.File([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])], 'producto.png', { type: 'image/png' });
+    fireEvent.change(document.querySelector<HTMLInputElement>('input[name="fotografia"]')!, { target: { files: [photo] } });
+    fireEvent.submit(screen.getByRole('button', { name: /Guardar cambios/ }).closest('form')!);
+
+    await waitFor(() => expect(screen.getByText('Producto actualizado.')).toBeTruthy());
+    const updateCall = fetchMock.mock.calls.find(([url, init]) => String(url) === `/api/inventario/productos/${productId}` && init?.method === 'PATCH');
+    expect(JSON.parse(String(updateCall?.[1]?.body)).sku).toBe('DEMO-REAL-001');
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain(`/api/inventario/productos/${productId}/imagen`);
+  });
+
+  it('rechaza cambiar un producto existente a un SKU DEMO-', async () => {
+    products = [{ ...savedProduct }];
+    render(<InventoryApp />);
+    await waitFor(() => expect(screen.getByText('API conectada')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Crema hidratante' }));
+    fireEvent.change(screen.getByPlaceholderText('SKU interno del producto'), { target: { value: 'DEMO-002' } });
+    fireEvent.submit(screen.getByRole('button', { name: /Guardar cambios/ }).closest('form')!);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('reservados para pruebas');
+    expect(fetchMock.mock.calls.some(([url, init]) => String(url) === `/api/inventario/productos/${productId}` && init?.method === 'PATCH')).toBe(false);
   });
 
   it('valida el precio antes de enviar el formulario', async () => {

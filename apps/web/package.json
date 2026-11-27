@@ -10,6 +10,10 @@
     "preview": "vite preview",
     "lint": "eslint \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\"",
     "test": "vitest run",
+    "test:suite:core": "vitest run tests/customer-booking-registration.spec.tsx tests/haircut-flow.spec.tsx tests/agenda-app.spec.tsx",
+    "test:suite:booking": "vitest run tests/customer-booking-registration.spec.tsx tests/haircut-flow.spec.tsx",
+    "test:suite:fast": "vitest run tests/whatsapp-button.spec.tsx tests/feedback-sections.spec.tsx",
+    "test:suite:inventory": "vitest run tests/suites/inventario.suite.spec.tsx",
     "test:watch": "vitest"
   },
   "dependencies": {

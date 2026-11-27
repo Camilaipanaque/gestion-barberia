@@ -4,7 +4,7 @@ import { ClienteEntity } from '../infrastructure/persistence/cliente.entity';
 import { TipoDocumento } from '../domain/tipo-documento';
 import { ClientesService } from './clientes.service';
 
-describe('ClientesService', () => {
+describe('[Component:Clientes][Fast] ClientesService', () => {
   let service: ClientesService;
   let clientes: {
     count: jest.Mock;

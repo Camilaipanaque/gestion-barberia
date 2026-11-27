@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import './whatsapp-button.css';
 
-export const WHATSAPP_MESSAGE = 'Hola, Barbers Shop Camila. Quisiera información sobre sus servicios y reservas.';
+export const WHATSAPP_MESSAGE = 'Hola, quiero consultar sobre los servicios de Barbers Shop Camila';
 
 export function getWhatsAppUrl(rawPhone: string | undefined): string | null {
   if (!rawPhone || !/^\+?[\d\s()-]+$/.test(rawPhone.trim())) return null;

@@ -4,16 +4,16 @@ services:
     container_name: barbers-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
-      MYSQL_DATABASE: ${DB_NAME:-barbers_camila}
-      MYSQL_USER: ${DB_USER:-barbers}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-barbers}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD before starting the production stack}
+      MYSQL_DATABASE: ${DB_NAME:?Set DB_NAME before starting the production stack}
+      MYSQL_USER: ${DB_USER:?Set DB_USER before starting the production stack}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting the production stack}
     ports:
-      - "${DB_PORT:-3306}:3306"
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
     volumes:
       - ./data/mysql:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -33,12 +33,14 @@ services:
       API_PREFIX: api
       DB_HOST: mysql
       DB_PORT: 3306
-      DB_USER: ${DB_USER:-barbers}
-      DB_PASSWORD: ${DB_PASSWORD:-barbers}
-      DB_NAME: ${DB_NAME:-barbers_camila}
-      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080}
+      DB_USER: ${DB_USER:?Set DB_USER before starting the production stack}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting the production stack}
+      DB_NAME: ${DB_NAME:?Set DB_NAME before starting the production stack}
+      WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN to the public frontend origin}
     ports:
       - "3000:3000"
+    volumes:
+      - ${UPLOADS_DIR:?Set UPLOADS_DIR to the existing persistent photo directory}:/app/uploads
 
   web:
     build:

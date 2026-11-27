@@ -12,6 +12,7 @@ import { CategoriaServicio } from '../../src/modules/agenda/domain/categoria-ser
 import { EstadoCita } from '../../src/modules/agenda/domain/estado-cita';
 import { BloqueoProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/bloqueo-profesional.entity';
 import { CitaEntity } from '../../src/modules/agenda/infrastructure/persistence/cita.entity';
+import { ExcepcionHorarioProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/excepcion-horario-profesional.entity';
 import { ClienteEntity } from '../../src/modules/clientes/infrastructure/persistence/cliente.entity';
 import { ClientesModule } from '../../src/modules/clientes/clientes.module';
 import { ClientesService } from '../../src/modules/clientes/application/clientes.service';
@@ -26,7 +27,7 @@ import { IdentidadModule } from '../../src/modules/identidad/identidad.module';
 
 config({ path: '.env.test.local' });
 
-describe('Profesionales + MySQL (integration)', () => {
+describe('[Component:Profesionales][Core][Slow] Profesionales + MySQL (integration)', () => {
   let container: StartedMySqlContainer | undefined;
   let moduleRef: TestingModule;
   let identidad: IdentidadService;
@@ -34,7 +35,6 @@ describe('Profesionales + MySQL (integration)', () => {
   let servicios: ServiciosService;
   let citas: CitasService;
   let clientes: ClientesService;
-  let userId: string;
   let profesionalId: string;
   let servicioId: string;
   const fecha = '2030-04-01'; // Lunes
@@ -71,7 +71,7 @@ describe('Profesionales + MySQL (integration)', () => {
           username: externalHost ? process.env.IDENTIDAD_TEST_DB_USER! : container!.getUsername(),
           password: externalHost ? process.env.IDENTIDAD_TEST_DB_PASSWORD! : container!.getUserPassword(),
           database,
-          entities: [UserEntity, SessionEntity, ClienteEntity, ServicioEntity, ProfesionalEntity, HorarioProfesionalEntity, BloqueoProfesionalEntity, CitaEntity],
+          entities: [UserEntity, SessionEntity, ClienteEntity, ServicioEntity, ProfesionalEntity, HorarioProfesionalEntity, ExcepcionHorarioProfesionalEntity, BloqueoProfesionalEntity, CitaEntity],
           synchronize: true,
           dropSchema: true,
         }),
@@ -96,13 +96,6 @@ describe('Profesionales + MySQL (integration)', () => {
 
   it('persists a professional, service assignments, weekly hours and computes free service slots', async () => {
     const runId = Date.now();
-    const user = await identidad.createUser({
-      fullName: 'Diego Profesional Integración',
-      email: `profesional.${runId}@barbers.test`,
-      password: 'IntegrationPassword2026!',
-      role: UserRole.BARBER,
-    });
-    userId = user.id;
     const service = await servicios.crear({
       nombre: `Corte Integration ${runId}`,
       descripcion: 'Servicio de prueba',
@@ -112,20 +105,22 @@ describe('Profesionales + MySQL (integration)', () => {
     });
     servicioId = service.id;
 
-    const profesional = await profesionales.crear({ usuarioId: userId, especialidad: 'Degradados' });
+    const profesional = await profesionales.crear({ nombre: `Profesional Integración ${runId}`, especialidad: 'Degradados' });
     profesionalId = profesional.id;
     expect(profesional).toMatchObject({ activo: true, especialidad: 'Degradados' });
-    await expect(profesionales.crear({ usuarioId: userId })).rejects.toThrow(
-      'Este usuario ya tiene un perfil profesional.',
-    );
+    await expect(profesionales.crear({ nombre: `Profesional Integración ${runId}` })).rejects.toThrow('Ya existe un profesional con ese nombre.');
 
     const asignado = await profesionales.asignarServicios(profesionalId, { servicioIds: [servicioId] });
     expect(asignado.servicios.map((item) => item.id)).toContain(servicioId);
 
-    await profesionales.configurarHorarios(profesionalId, {
+    const preview = await profesionales.previsualizarHorarios(profesionalId, {
       horarios: [{ diaSemana: 1, inicio: '09:00', fin: '12:00' }],
     });
-    await expect(profesionales.configurarHorarios(profesionalId, {
+    await profesionales.configurarHorarios(profesionalId, {
+      horarios: [{ diaSemana: 1, inicio: '09:00', fin: '12:00' }],
+      tokenConfirmacion: preview.tokenConfirmacion,
+    });
+    await expect(profesionales.previsualizarHorarios(profesionalId, {
       horarios: [
         { diaSemana: 1, inicio: '09:00', fin: '11:00' },
         { diaSemana: 1, inicio: '10:30', fin: '12:00' },
@@ -182,8 +177,7 @@ describe('Profesionales + MySQL (integration)', () => {
 
     await citas.reprogramar(cita.id, { fechaHora: `${fecha}T11:30:00-05:00` });
     await citas.confirmar(cita.id);
-    const login = await identidad.login(user.email, 'IntegrationPassword2026!');
-    const identity = await identidad.authenticate(login.accessToken);
+    const identity = { user: { id: 'integration-admin', role: UserRole.ADMIN }, sessionId: 'integration' } as never;
     const finalizada = await citas.finalizar(cita.id, identity);
     expect(finalizada.estado).toBe(EstadoCita.COMPLETED);
 

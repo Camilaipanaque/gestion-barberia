@@ -120,6 +120,9 @@ export class IdentidadService implements OnModuleInit {
     if (input.role === UserRole.CLIENT) {
       throw new BadRequestException('Las cuentas de cliente se crean desde el registro público.');
     }
+    if (input.role === UserRole.ADMIN && await this.users.count({ where: { role: UserRole.ADMIN } }) > 0) {
+      throw new ConflictException('Ya existe la cuenta administradora única del negocio.');
+    }
     const email = input.email.trim().toLowerCase();
     if (await this.users.findOne({ where: { email } }))
       throw new ConflictException('Ya existe una cuenta con ese correo.');

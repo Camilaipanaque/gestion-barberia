@@ -9,6 +9,7 @@ import { ActualizarProductoDto } from '../interface/http/dto/actualizar-producto
 import { ConsultaInventarioDto } from '../interface/http/dto/consulta-inventario.dto';
 import { MovimientoInventarioDto } from '../interface/http/dto/movimiento-inventario.dto';
 import { TipoMovimientoInventario } from '../domain/tipo-movimiento';
+import { ACTIVE_PRODUCT_RESERVATION_PREDICATE } from '../domain/reservas-productos';
 
 @Injectable()
 export class InventarioService {
@@ -37,7 +38,7 @@ export class InventarioService {
   async reservasPendientes(ids:string[]) {
     if(!ids.length)return new Map<string,number>();
     const placeholders=ids.map(()=>'?').join(',');
-    const rows=await this.dataSource.query(`SELECT si.product_id AS productId, SUM(si.quantity) AS reserved FROM sale_items si JOIN sales s ON s.id=si.sale_id WHERE s.status='pendiente' AND si.item_type='producto' AND si.product_id IN (${placeholders}) GROUP BY si.product_id`,ids) as Array<{productId:string;reserved:string|number}>;
+    const rows=await this.dataSource.query('SELECT si.product_id AS productId, SUM(si.quantity) AS reserved FROM sale_items si JOIN sales s ON s.id=si.sale_id WHERE '+ACTIVE_PRODUCT_RESERVATION_PREDICATE+' AND si.product_id IN ('+placeholders+') GROUP BY si.product_id',ids) as Array<{productId:string;reserved:string|number}>;
     return new Map(rows.map(row=>[row.productId,Number(row.reserved)]));
   }
 

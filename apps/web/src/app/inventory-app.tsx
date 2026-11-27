@@ -30,7 +30,7 @@ const acceptedProductPhotoTypes = new Set(['image/jpeg', 'image/png', 'image/web
 const otherCategoryOption = '__other_category__';
 const defaultProductCategories = ['Champú', 'Acondicionador', 'Perfume', 'Esmalte', 'Labial', 'Cera para cabello', 'Aceite para barba'];
 
-function validateProductForm(form: FormData, photo: File | null): string {
+function validateProductForm(form: FormData, photo: File | null, existingSku?: string): string {
   const sku = String(form.get('sku') ?? '').trim();
   const nombre = String(form.get('nombre') ?? '').trim();
   const marca = String(form.get('marca') ?? '').trim();
@@ -46,7 +46,8 @@ function validateProductForm(form: FormData, photo: File | null): string {
 
   if (!sku) return 'Ingresa el SKU real del producto.';
   if (sku.length > 60) return 'El SKU no puede superar los 60 caracteres.';
-  if (/^DEMO-/i.test(sku)) return 'Los SKU que comienzan con DEMO- están reservados para pruebas.';
+  const unchangedExistingSku = existingSku !== undefined && sku.toUpperCase() === existingSku.trim().toUpperCase();
+  if (/^DEMO-/i.test(sku) && !unchangedExistingSku) return 'Los SKU que comienzan con DEMO- están reservados para pruebas.';
   if (nombre.length < 2 || nombre.length > 120) return 'El nombre debe tener entre 2 y 120 caracteres.';
   if (marca.length > 120) return 'La marca no puede superar los 120 caracteres.';
   if (descripcion.length > 1000) return 'La descripción no puede superar los 1000 caracteres.';
@@ -81,9 +82,16 @@ export function InventoryApp() {
     setLoading(true);
     try {
       const response = await fetch('/api/inventario/productos?incluirInactivos=true&limite=100', {
+        signal: AbortSignal.timeout(15000),
         headers: { Authorization: `Bearer ${accessToken}` },
       });
-      if (!response.ok) throw new Error(response.status === 401 ? 'La sesión venció. Inicia sesión otra vez.' : 'No se pudo cargar inventario. Verifica que el backend y la migración estén activos.');
+      if (response.status === 401) {
+        localStorage.removeItem('barbers-token');
+        setToken('');
+        setDialog('login');
+        throw new Error('La sesión venció. Inicia sesión otra vez.');
+      }
+      if (!response.ok) throw new Error('No se pudo cargar inventario. Verifica que el backend y la migración estén activos.');
       const data = await response.json() as { items: Product[]; paginas?: number };
       const allProducts = [...data.items];
       for (let page = 2; page <= (data.paginas ?? 1); page += 1) {
@@ -104,7 +112,7 @@ export function InventoryApp() {
       setMessage('');
     } catch (error) {
       setConnected(false);
-      setMessage(error instanceof Error ? error.message : 'No se pudo conectar con la API.');
+      setMessage(error instanceof DOMException && error.name === 'TimeoutError' ? 'La API tardó demasiado en responder. Verifica que el backend siga activo e inténtalo nuevamente.' : error instanceof Error ? error.message : 'No se pudo conectar con la API.');
     } finally {
       setLoading(false);
     }
@@ -156,6 +164,7 @@ export function InventoryApp() {
     setLoading(true);
     try {
       const response = await fetch('/api/identidad/sesiones', {
+        signal: AbortSignal.timeout(15000),
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
@@ -167,7 +176,7 @@ export function InventoryApp() {
       setDialog(null);
       await refresh(result.accessToken);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'No se pudo iniciar sesión.');
+      setMessage(error instanceof DOMException && error.name === 'TimeoutError' ? 'El inicio de sesión tardó demasiado. Verifica la conexión e inténtalo nuevamente.' : error instanceof Error ? error.message : 'No se pudo iniciar sesión.');
     } finally {
       setLoading(false);
     }
@@ -183,7 +192,7 @@ export function InventoryApp() {
     const isMovement = dialog === 'entrada' || dialog === 'salida';
     const isEdit = dialog === 'edit';
     if (!isMovement) {
-      const validationError = validateProductForm(form, photo);
+      const validationError = validateProductForm(form, photo, isEdit ? selected?.sku : undefined);
       if (validationError) {
         setFormError(validationError);
         return;
@@ -335,6 +344,7 @@ export function InventoryApp() {
           <div className="modal-icon">↗</div><div className="modal-kicker">CONECTA TU CUENTA</div><h2>Inicia sesión</h2>
           <p>Conéctate para consultar el inventario real y registrar movimientos.</p>
           <form onSubmit={signIn}>
+            {message && <p role="alert">{message}</p>}
             <label>Correo electrónico<input name="email" type="email" placeholder="tu@barberscamila.com" required /></label>
             <label>Contraseña<input name="password" type="password" placeholder="Tu contraseña" required /></label>
             <button className="primary-button full-button" disabled={loading}>{loading ? 'Conectando…' : 'Iniciar sesión'} <span>→</span></button>

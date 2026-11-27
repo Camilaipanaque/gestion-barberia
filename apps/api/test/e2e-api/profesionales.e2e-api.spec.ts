@@ -14,6 +14,7 @@ import { ClientesModule } from '../../src/modules/clientes/clientes.module';
 import { ServicioEntity } from '../../src/modules/agenda/infrastructure/persistence/servicio.entity';
 import { BloqueoProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/bloqueo-profesional.entity';
 import { CitaEntity } from '../../src/modules/agenda/infrastructure/persistence/cita.entity';
+import { ExcepcionHorarioProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/excepcion-horario-profesional.entity';
 import { HorarioProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/horario-profesional.entity';
 import { ProfesionalEntity } from '../../src/modules/agenda/infrastructure/persistence/profesional.entity';
 import { IdentidadService } from '../../src/modules/identidad/application/identidad.service';
@@ -24,7 +25,7 @@ import { IdentidadModule } from '../../src/modules/identidad/identidad.module';
 
 config({ path: '.env.test.local' });
 
-describe('Agenda REST (system / API E2E)', () => {
+describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)', () => {
   let app: INestApplication;
   let container: StartedMySqlContainer | undefined;
   let adminToken: string;
@@ -41,6 +42,9 @@ describe('Agenda REST (system / API E2E)', () => {
   beforeAll(async () => {
     const externalHost = process.env.IDENTIDAD_TEST_DB_HOST;
     database = process.env.IDENTIDAD_TEST_DB_NAME ?? 'profesionales_e2e_test';
+    if (process.env.BOOKING_FLOW_TEST_DB === 'true' && database !== 'barbers_camila_booking_flow_20261029_test') {
+      throw new Error('La prueba de flujo exige barbers_camila_booking_flow_20261029_test y se detiene antes de conectar.');
+    }
     if (externalHost && !database.toLowerCase().endsWith('_test')) {
       throw new Error('La base E2E externa debe ser exclusiva y terminar en _test.');
     }
@@ -70,7 +74,7 @@ describe('Agenda REST (system / API E2E)', () => {
           username: externalHost ? process.env.IDENTIDAD_TEST_DB_USER! : container!.getUsername(),
           password: externalHost ? process.env.IDENTIDAD_TEST_DB_PASSWORD! : container!.getUserPassword(),
           database,
-          entities: [UserEntity, SessionEntity, ClienteEntity, ServicioEntity, ProfesionalEntity, HorarioProfesionalEntity, BloqueoProfesionalEntity, CitaEntity],
+          entities: [UserEntity, SessionEntity, ClienteEntity, ServicioEntity, ProfesionalEntity, HorarioProfesionalEntity, ExcepcionHorarioProfesionalEntity, BloqueoProfesionalEntity, CitaEntity],
           synchronize: true,
           dropSchema: true,
         }),
@@ -120,6 +124,7 @@ describe('Agenda REST (system / API E2E)', () => {
         precio: 35,
         duracionMinutos: 30,
         categoria: 'corte',
+        publico: 'caballeros',
       })
       .expect(201);
     expect(service.body).toMatchObject({ nombre: `Corte E2E ${runId}`, activo: true });
@@ -129,7 +134,7 @@ describe('Agenda REST (system / API E2E)', () => {
       .post('/api/profesionales')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
-        usuarioId: barberUserId,
+        nombre: 'Profesional E2E',
         especialidad: 'Degradados',
       })
       .expect(201);
@@ -150,10 +155,16 @@ describe('Agenda REST (system / API E2E)', () => {
       .send({ servicioIds: [serviceId] })
       .expect(200);
 
+    const preview = await request(app.getHttpServer())
+      .post(`/api/profesionales/${professionalId}/horarios/previsualizar`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ horarios: [{ diaSemana: 1, inicio: '09:00', fin: '12:00' }] })
+      .expect(201);
+
     await request(app.getHttpServer())
       .put(`/api/profesionales/${professionalId}/horarios`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ horarios: [{ diaSemana: 1, inicio: '09:00', fin: '12:00' }] })
+      .send({ horarios: [{ diaSemana: 1, inicio: '09:00', fin: '12:00' }], tokenConfirmacion: preview.body.tokenConfirmacion })
       .expect(200);
 
     await request(app.getHttpServer())
@@ -221,7 +232,7 @@ describe('Agenda REST (system / API E2E)', () => {
 
   it('rechaza horarios superpuestos y asignaciones de servicios no válidos', async () => {
     await request(app.getHttpServer())
-      .put(`/api/profesionales/${professionalId}/horarios`)
+      .post(`/api/profesionales/${professionalId}/horarios/previsualizar`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         horarios: [
@@ -265,13 +276,13 @@ describe('Agenda REST (system / API E2E)', () => {
 
     const completed = await request(app.getHttpServer())
       .patch(`/api/citas/${appointmentId}/finalizar`)
-      .set('Authorization', `Bearer ${barberToken}`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
     expect(completed.body.estado).toBe(EstadoCita.COMPLETED);
 
     const history = await request(app.getHttpServer())
       .get(`/api/clientes/${clientId}/citas`)
-      .set('Authorization', `Bearer ${barberToken}`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
     expect(history.body[0]).toMatchObject({
       estado: EstadoCita.COMPLETED,
@@ -304,7 +315,7 @@ describe('Agenda REST (system / API E2E)', () => {
     const agenda = await request(app.getHttpServer())
       .get('/api/citas')
       .query({ fecha, clienteId: clientId, profesionalId: professionalId })
-      .set('Authorization', `Bearer ${barberToken}`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
     expect(agenda.body.total).toBe(2);
     expect(agenda.body.items.map((item: { estado: EstadoCita }) => item.estado)).toEqual(
@@ -318,6 +329,90 @@ describe('Agenda REST (system / API E2E)', () => {
       .expect(200);
     expect(availabilityAfterCancel.body.slots).toContainEqual({ inicio: '09:00', fin: '09:30' });
     expect(availabilityAfterCancel.body.slots).not.toContainEqual({ inicio: '11:30', fin: '12:00' });
+  });
+
+  it('registra y autentica a un cliente, persiste su cita, la confirma administración y rechaza el solapamiento', async () => {
+    const configuredDatabase = process.env.IDENTIDAD_TEST_DB_NAME;
+    expect(configuredDatabase).toBe('barbers_camila_booking_flow_20261029_test');
+    expect(configuredDatabase).not.toBe('barbers_camila');
+    const selectedDatabase = await app.get(DataSource).query('SELECT DATABASE() AS name');
+    expect(selectedDatabase[0].name).toBe(configuredDatabase);
+
+    const clientEmail = `cliente.reserva.${runId}@example.test`;
+    const clientPassword = 'ClienteE2E2026!Seguro';
+    const registration = await request(app.getHttpServer())
+      .post('/api/identidad/clientes/registro')
+      .send({
+        nombres: 'Cliente', apellidos: 'Reserva E2E', dni: String(runId).slice(-8),
+        email: clientEmail, telefono: '+51987654321',
+        password: clientPassword, confirmPassword: clientPassword,
+      })
+      .expect(201);
+
+    const session = await request(app.getHttpServer())
+      .post('/api/identidad/sesiones')
+      .send({ email: clientEmail, password: clientPassword })
+      .expect(200);
+    const clientToken = session.body.accessToken as string;
+    expect(session.body.user).toMatchObject({ role: UserRole.CLIENT, email: clientEmail });
+
+    const profile = await request(app.getHttpServer())
+      .get('/api/identidad/perfil')
+      .set('Authorization', `Bearer ${clientToken}`)
+      .expect(200);
+    expect(profile.body.clientId).toBe(registration.body.clientId);
+
+    const publicServices = await request(app.getHttpServer()).get('/api/publico/servicios').expect(200);
+    expect(publicServices.body.some((item: { id: string }) => item.id === serviceId)).toBe(true);
+    const publicProfessionals = await request(app.getHttpServer()).get('/api/publico/profesionales').expect(200);
+    expect(publicProfessionals.body.some((item: { id: string }) => item.id === professionalId)).toBe(true);
+
+    const availability = await request(app.getHttpServer())
+      .get(`/api/publico/profesionales/${professionalId}/disponibilidad`)
+      .query({ fecha, servicioId: serviceId })
+      .expect(200);
+    expect(availability.body.slots).toContainEqual({ inicio: '09:00', fin: '09:30' });
+
+    const booking = await request(app.getHttpServer())
+      .post('/api/citas/mias')
+      .set('Authorization', `Bearer ${clientToken}`)
+      .send({ profesionalId: professionalId, servicioId: serviceId, fechaHora: `${fecha}T09:00:00-05:00` })
+      .expect(201);
+    expect(booking.body.estado).toBe(EstadoCita.PENDING);
+
+    const stored = await app.get(DataSource).getRepository(CitaEntity).findOneByOrFail({ id: booking.body.id });
+    expect(stored).toMatchObject({ estado: EstadoCita.PENDING, nombreServicio: `Corte E2E ${runId}` });
+
+    const requests = await request(app.getHttpServer())
+      .get('/api/citas')
+      .query({ estado: EstadoCita.PENDING, soloFuturas: 'true', limite: 100 })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(requests.body.items.some((item: { id: string }) => item.id === booking.body.id)).toBe(true);
+    await request(app.getHttpServer())
+      .get('/api/citas')
+      .set('Authorization', `Bearer ${clientToken}`)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .patch(`/api/citas/${booking.body.id}/confirmar`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    const clientAppointments = await request(app.getHttpServer())
+      .get('/api/citas/mias')
+      .set('Authorization', `Bearer ${clientToken}`)
+      .expect(200);
+    expect(clientAppointments.body.items).toContainEqual(expect.objectContaining({
+      id: booking.body.id,
+      estado: EstadoCita.CONFIRMED,
+    }));
+
+    await request(app.getHttpServer())
+      .post('/api/citas/mias')
+      .set('Authorization', `Bearer ${clientToken}`)
+      .send({ profesionalId: professionalId, servicioId: serviceId, fechaHora: `${fecha}T09:00:00-05:00` })
+      .expect(409);
   });
 
 });

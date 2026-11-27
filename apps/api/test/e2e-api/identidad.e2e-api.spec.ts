@@ -5,13 +5,15 @@ import request from 'supertest';
 import { DataSource, In } from 'typeorm';
 import { AppModule } from '../../src/app.module';
 import { ClienteEntity } from '../../src/modules/clientes/infrastructure/persistence/cliente.entity';
+import { UserEntity } from '../../src/modules/identidad/infrastructure/persistence/user.entity';
 
-describe('Identidad REST (system / API E2E)', () => {
+describe('[Core][Slow][Identity] Identidad REST (system / API E2E)', () => {
   let app: INestApplication;
   let adminToken: string;
   let barberToken: string;
   const createdClientIds: string[] = [];
   const runId = Date.now().toString();
+  let originalBarberPhone: string | null | undefined;
 
   beforeAll(async () => {
     const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -40,14 +42,25 @@ describe('Identidad REST (system / API E2E)', () => {
         })
         .expect(200)
     ).body.accessToken;
+    originalBarberPhone = (await app.get(DataSource).getRepository(UserEntity).findOneByOrFail({
+      email: 'barbero.demo@barbers.local',
+    })).phone;
   });
 
   afterAll(async () => {
-    if (app && createdClientIds.length > 0) {
-      await app
-        .get(DataSource)
-        .getRepository(ClienteEntity)
-        .delete({ id: In(createdClientIds) });
+    if (app) {
+      if (originalBarberPhone !== undefined) {
+        await app.get(DataSource).getRepository(UserEntity).update(
+          { email: 'barbero.demo@barbers.local' },
+          { phone: originalBarberPhone },
+        );
+      }
+      if (createdClientIds.length > 0) {
+        await app
+          .get(DataSource)
+          .getRepository(ClienteEntity)
+          .delete({ id: In(createdClientIds) });
+      }
     }
     await app?.close();
   });

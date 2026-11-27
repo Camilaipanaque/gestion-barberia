@@ -9,6 +9,7 @@ import { VentaEntity } from './infrastructure/persistence/venta.entity';
 import { VentaDetalleEntity } from './infrastructure/persistence/venta-detalle.entity';
 import { VentasController } from './interface/http/ventas.controller';
 import { VentasService } from './application/ventas.service';
+import { PedidosVencimientoService } from './application/pedidos-vencimiento.service';
 
 @Module({
   imports: [
@@ -23,6 +24,6 @@ import { VentasService } from './application/ventas.service';
     IdentidadModule,
   ],
   controllers: [VentasController],
-  providers: [VentasService],
+  providers: [VentasService, PedidosVencimientoService],
 })
 export class VentasModule {}

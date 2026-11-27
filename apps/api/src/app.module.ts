@@ -25,17 +25,16 @@ import { RoleEntity } from './modules/identidad/infrastructure/persistence/role.
 import { PromocionEntity } from './modules/fidelizacion/infrastructure/persistence/promocion.entity';
 import { AuditoriaEntity } from './modules/auditoria/auditoria.entity';
 import { ReportesModule } from './modules/reportes/reportes.module';
+import { FeedbackModule } from './modules/feedback/feedback.module';
+import { CustomerFeedbackEntity } from './modules/feedback/infrastructure/persistence/customer-feedback.entity';
+import { databaseConfigFromEnvironment } from './platform/config/database.config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forRoot({
       type: 'mysql',
-      host: process.env.DB_HOST ?? 'localhost',
-      port: Number(process.env.DB_PORT ?? 3306),
-      username: process.env.DB_USER ?? 'barbers',
-      password: process.env.DB_PASSWORD ?? 'barbers',
-      database: process.env.DB_NAME ?? 'barbers_camila',
+      ...databaseConfigFromEnvironment(),
       entities: [
         UserEntity,
         SessionEntity,
@@ -54,6 +53,7 @@ import { ReportesModule } from './modules/reportes/reportes.module';
         RoleEntity,
         PromocionEntity,
         AuditoriaEntity,
+        CustomerFeedbackEntity,
       ],
       synchronize: false,
     }),
@@ -64,6 +64,7 @@ import { ReportesModule } from './modules/reportes/reportes.module';
     VentasModule,
     FidelizacionModule,
     ReportesModule,
+    FeedbackModule,
   ],
 })
 export class AppModule {}

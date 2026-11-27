@@ -6,7 +6,7 @@ import { TipoDescuento } from '../domain/tipo-descuento';
 import { PromocionClienteEntity } from '../infrastructure/persistence/promocion-cliente.entity';
 import { FidelizacionService } from './fidelizacion.service';
 
-describe('FidelizacionService', () => {
+describe('[Component:Fidelizacion][Fast] FidelizacionService', () => {
   const client = { id: 'client-1', activo: true } as ClienteEntity;
   const clientRepo = { findOne: jest.fn() };
   const promotionsRepo = {
