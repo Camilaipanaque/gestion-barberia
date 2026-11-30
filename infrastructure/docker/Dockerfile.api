@@ -21,6 +21,9 @@ WORKDIR /app
 RUN corepack enable
 COPY pnpm-lock.yaml* pnpm-workspace.yaml package.json ./
 COPY apps/api/package.json apps/api/package.json
+# The root prepare hook runs Husky, a development-only dependency. Remove only
+# that hook in this production install; dependency lifecycle scripts stay enabled.
+RUN node -e "const fs=require('node:fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); delete p.scripts.prepare; fs.writeFileSync('package.json',JSON.stringify(p))"
 RUN pnpm install --filter @barbers/api... --prod --frozen-lockfile
 RUN node -e "const p=require('./apps/api/package.json'); for (const name of Object.keys(p.dependencies)) require.resolve(name,{paths:['./apps/api']}); console.log('All API runtime dependencies resolve')"
 
