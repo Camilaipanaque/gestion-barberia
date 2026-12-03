@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import './modules.css';
 import { ServiceFields } from './service-fields';
 import { ProfessionalScheduleEditor } from './professional-schedule-editor';
+import { apiUrl } from './api-url';
 
 type Row = Record<string, any> & { id: string };
 type ProfessionalSetting = { type: 'services' | 'hours' | 'absences'; row: Row };
@@ -43,7 +44,7 @@ export function ModulesApp() {
   const [absences, setAbsences] = useState<Row[]>([]);
   const [feedbackPending, setFeedbackPending] = useState(0);
   const call = useCallback(async <T,>(path: string, init: RequestInit = {}, accessToken = token): Promise<T> => {
-    const response = await fetch(path, { ...init, signal: init.signal ?? AbortSignal.timeout(15000), headers: { ...(init.headers ?? {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) } });
+    const response = await fetch(apiUrl(path), { ...init, signal: init.signal ?? AbortSignal.timeout(15000), headers: { ...(init.headers ?? {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) } });
     const result = await response.json().catch(() => ({}));
     if (response.status === 401 && accessToken) {
       localStorage.removeItem('barbers-token'); setToken(''); setLogin(true);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import './customer-store.css';
+import { apiAssetUrl, apiUrl } from './api-url';
 
 type Product={id:string;sku:string;nombre:string;marca:string|null;categoria:string;descripcion:string|null;precio:string;stock:number;imagen:string|null};
 type Line={product:Product;quantity:number};
@@ -34,13 +35,13 @@ function ProductPhoto({product,className=''}:{product:Product;className?:string}
   const isReference=useReference||!product.imagen;
   const src=isReference?referenceFor(product):product.imagen;
   if(!src)return <span className={`store-image-pending ${className}`} role="img" aria-label={`Fotografía no disponible para ${product.nombre}`}>Fotografía no disponible</span>;
-  return <span className={`store-photo-frame ${className}`}><img src={src} alt={isReference?`Imagen ilustrativa para ${product.nombre}`:product.nombre} onError={()=>{if(!isReference)setUseReference(true)}}/></span>;
+  return <span className={`store-photo-frame ${className}`}><img src={apiAssetUrl(src)} alt={isReference?`Imagen ilustrativa para ${product.nombre}`:product.nombre} onError={()=>{if(!isReference)setUseReference(true)}}/></span>;
 }
 
 export function CustomerStore({token,onSignIn}:{token:string;onSignIn:()=>void}) {
   const [products,setProducts]=useState<Product[]>([]),[lines,setLines]=useState<Line[]>([]),[detail,setDetail]=useState<Product|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const total=useMemo(()=>lines.reduce((sum,line)=>sum+Math.round(Number(line.product.precio)*100)*line.quantity,0)/100,[lines]);
-  useEffect(()=>{let active=true;fetch('/api/publico/productos').then(async r=>{if(!r.ok)throw new Error('No se pudo cargar la tienda.');return r.json() as Promise<Product[]>}).then(data=>{if(active)setProducts(data)}).catch(e=>{if(active)setError(e instanceof Error?e.message:'No se pudo cargar la tienda.')});return()=>{active=false}},[]);
+  useEffect(()=>{let active=true;fetch(apiUrl('/api/publico/productos')).then(async r=>{if(!r.ok)throw new Error('No se pudo cargar la tienda.');return r.json() as Promise<Product[]>}).then(data=>{if(active)setProducts(data)}).catch(e=>{if(active)setError(e instanceof Error?e.message:'No se pudo cargar la tienda.')});return()=>{active=false}},[]);
   const add=(product:Product)=>{if(product.stock<1){setNotice('Este producto no tiene stock disponible.');return}setLines(current=>{const old=current.find(line=>line.product.id===product.id);if(old){if(old.quantity>=product.stock)return current;return current.map(line=>line.product.id===product.id?{...line,quantity:line.quantity+1}:line)}return [...current,{product,quantity:1}]});setNotice(`${product.nombre} agregado al carrito.`)};
   const quantity=(id:string,delta:number)=>setLines(current=>current.flatMap(line=>line.product.id!==id?[line]:line.quantity+delta<1?[]:[{...line,quantity:Math.min(line.product.stock,line.quantity+delta)}]));
   const checkout=async()=>{
@@ -54,12 +55,12 @@ export function CustomerStore({token,onSignIn}:{token:string;onSignIn:()=>void})
     keys[signature]=idempotencyKey;localStorage.setItem(keysKey,JSON.stringify(keys));
     setBusy(true);setError('');setNotice('');
     try{
-      const response=await fetch('/api/ventas/tienda',{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json','Idempotency-Key':idempotencyKey},body:JSON.stringify({items:lines.map(line=>({referenciaId:line.product.id,cantidad:line.quantity}))})});
+      const response=await fetch(apiUrl('/api/ventas/tienda'),{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json','Idempotency-Key':idempotencyKey},body:JSON.stringify({items:lines.map(line=>({referenciaId:line.product.id,cantidad:line.quantity}))})});
       const result=await response.json();
       if(!response.ok)throw new Error(result.message??'No se pudo guardar el pedido.');
       delete keys[signature];localStorage.setItem(keysKey,JSON.stringify(keys));
       setNotice(`Pedido ${result.codigoTicket} · Pendiente de pago · ${money.format(Number(result.total))}`);setLines([]);
-      const refresh=await fetch('/api/publico/productos');if(refresh.ok)setProducts(await refresh.json() as Product[]);
+      const refresh=await fetch(apiUrl('/api/publico/productos'));if(refresh.ok)setProducts(await refresh.json() as Product[]);
     }catch(e){setError(e instanceof Error?e.message:'No se pudo guardar el pedido. Puedes intentarlo de nuevo; el identificador evita duplicarlo.')}finally{setBusy(false)}
   };
   return <section id="tienda" className="home-discovery-card customer-store" aria-labelledby="home-shop-title"><div className="store-heading"><div><span className="customer-eyebrow">CUIDADO MÁS ALLÁ DE TU VISITA</span><h2 id="home-shop-title">Tienda de productos</h2><p>Precios y existencias actuales del inventario.</p></div><span className="store-stock-label">{products.length} productos activos</span></div>

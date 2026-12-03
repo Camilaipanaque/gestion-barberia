@@ -5,6 +5,7 @@ import './customer-home.css';
 import { CustomerHero, CustomerHeroHeader } from './customer-hero';
 import { FeaturedServices, ServiceShowcase, normalizeServiceName, type ServiceFamily } from './service-showcase';
 import { CustomerHttpError, customerRequest, publicCatalog } from './customer-http';
+import { apiUrl } from './api-url';
 import './customer-registration.css';
 import { CustomerStore } from './customer-store';
 import { FeedbackCustomerSection } from './feedback-customer-section';
@@ -217,7 +218,7 @@ export function CustomerLanding() {
     setSelectedSlot('');
     try {
       const query = new URLSearchParams({ fecha: bookingDate, servicioId: serviceId });
-      const availability = await fetch(`/api/publico/profesionales/${professionalId}/disponibilidad?${query}`);
+      const availability = await fetch(apiUrl(`/api/publico/profesionales/${professionalId}/disponibilidad?${query}`));
       const result = await availability.json();
       if (!availability.ok) throw new Error(result.message ?? 'No se pudieron consultar los horarios.');
       setSlots(result.slots ?? []);

@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { apiUrl } from './api-url';
 import './feedback.css';
 
 type Feedback = { id: string; tipo: string; estado: string; asunto: string | null; mensaje: string; calificacion: number | null; respuesta: string | null; creadoEn: string; cliente: { id: string; nombre: string } | null };
@@ -19,7 +20,7 @@ export function FeedbackAdminApp() {
   const [to, setTo] = useState('');
   const [drafts, setDrafts] = useState<Record<string,string>>({});
   const api = useCallback(async <T,>(path: string, init: RequestInit = {}, accessToken = token): Promise<T> => {
-    const response = await fetch(path, { ...init, headers: { ...(init.headers ?? {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) } });
+    const response = await fetch(apiUrl(path), { ...init, headers: { ...(init.headers ?? {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) } });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(Array.isArray(body.message) ? body.message.join(' ') : body.message ?? 'No se pudo completar la operación.');
     return body as T;

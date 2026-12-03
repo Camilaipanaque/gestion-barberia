@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { apiUrl } from './api-url';
 import './feedback.css';
 
 type Account = { role: string };
@@ -15,13 +16,13 @@ export function FeedbackCustomerSection({ token, account, onSignIn }: { token: s
   const [type, setType] = useState('opinion');
   const [reload, setReload] = useState(0);
   const request = useCallback(async <T,>(url: string, init: RequestInit = {}) => {
-    const response = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+    const response = await fetch(apiUrl(url), { ...init, headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(Array.isArray(body.message) ? body.message.join(' ') : body.message ?? 'No se pudo completar la solicitud.');
     return body as T;
   }, [token]);
 
-  useEffect(() => { void fetch('/api/feedback/publicadas').then((response) => response.ok ? response.json() : []).then((result: PublicOpinion[]) => { if (result.length) setOpinions(result); }).catch(() => undefined); }, []);
+  useEffect(() => { void fetch(apiUrl('/api/feedback/publicadas')).then((response) => response.ok ? response.json() : []).then((result: PublicOpinion[]) => { if (result.length) setOpinions(result); }).catch(() => undefined); }, []);
   useEffect(() => {
     if (!token || account?.role !== 'cliente') { setItems([]); return; }
     let active = true;

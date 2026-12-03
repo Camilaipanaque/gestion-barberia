@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { apiUrl } from './api-url';
 
 type Row = Record<string, any> & { id: string };
 type Shift = { inicio: string; fin: string };
@@ -57,7 +58,7 @@ export function ProfessionalScheduleEditor({ professional, token, onClose, onSav
   const [error, setError] = useState('');
 
   const request = useCallback(async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
-    const response = await fetch(path, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` } });
+    const response = await fetch(apiUrl(path), { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` } });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(typeof result.message === 'string' ? result.message : 'No se pudo guardar el cambio de horario.');
     return result as T;

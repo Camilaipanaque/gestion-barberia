@@ -2,7 +2,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Proxy /api -> backend NestJS en desarrollo; en producción el reverse proxy (nginx) hace lo mismo.
+// En desarrollo, las rutas /api usan el proxy hacia NestJS local. En Pages, VITE_API_BASE_URL apunta a Railway.
 export default defineConfig({
   plugins: [react()],
   server: {

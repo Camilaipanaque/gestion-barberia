@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { apiUrl } from './api-url';
 
 type Metrics = {
   citasHoy: number;
@@ -43,7 +44,7 @@ export function ReportsApp() {
   const [message, setMessage] = useState('');
 
   const call = async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
-    const response = await fetch(path, {
+    const response = await fetch(apiUrl(path), {
       ...init,
       headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     });
@@ -57,8 +58,8 @@ export function ReportsApp() {
     try {
       const headers = { Authorization: `Bearer ${accessToken}` };
       const [panelResponse, frequentResponse] = await Promise.all([
-        fetch('/api/reportes/panel', { headers }),
-        fetch(`/api/fidelizacion/clientes-frecuentes?minVisitas=${minimumVisits}&limite=20`, { headers }),
+        fetch(apiUrl('/api/reportes/panel'), { headers }),
+        fetch(apiUrl(`/api/fidelizacion/clientes-frecuentes?minVisitas=${minimumVisits}&limite=20`), { headers }),
       ]);
       if (!panelResponse.ok || !frequentResponse.ok) throw new Error('No se pudieron cargar los indicadores. Comprueba la API y las migraciones.');
       const panel = await panelResponse.json() as Metrics;
@@ -80,7 +81,7 @@ export function ReportsApp() {
     const form = new FormData(event.currentTarget);
     setBusy(true);
     try {
-      const response = await fetch('/api/identidad/sesiones', {
+      const response = await fetch(apiUrl('/api/identidad/sesiones'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
       });

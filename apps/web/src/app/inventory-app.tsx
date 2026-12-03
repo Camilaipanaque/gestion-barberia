@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import './inventory-store.css';
 import './inventory-photo-pending.css';
+import { apiAssetUrl, apiUrl } from './api-url';
 
 type Product = {
   id: string;
@@ -21,7 +22,7 @@ type Dialog = 'login' | 'create' | 'edit' | 'entrada' | 'salida' | null;
 function InventoryPhoto({product}:{product:Product}) {
   const [pending,setPending]=useState(!product.imagen);
   useEffect(()=>setPending(!product.imagen),[product.id,product.imagen]);
-  return pending?<span className="product-thumb product-thumb-pending">Imagen pendiente</span>:<img className="product-thumb" src={product.imagen!} alt={product.nombre} onError={()=>setPending(true)}/>;
+  return pending?<span className="product-thumb product-thumb-pending">Imagen pendiente</span>:<img className="product-thumb" src={apiAssetUrl(product.imagen!)} alt={product.nombre} onError={()=>setPending(true)}/>;
 }
 
 const currency = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
@@ -81,7 +82,7 @@ export function InventoryApp() {
   const refresh = async (accessToken: string) => {
     setLoading(true);
     try {
-      const response = await fetch('/api/inventario/productos?incluirInactivos=true&limite=100', {
+      const response = await fetch(apiUrl('/api/inventario/productos?incluirInactivos=true&limite=100'), {
         signal: AbortSignal.timeout(15000),
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -95,7 +96,7 @@ export function InventoryApp() {
       const data = await response.json() as { items: Product[]; paginas?: number };
       const allProducts = [...data.items];
       for (let page = 2; page <= (data.paginas ?? 1); page += 1) {
-        const pageResponse = await fetch(`/api/inventario/productos?incluirInactivos=true&limite=100&pagina=${page}`, {
+        const pageResponse = await fetch(apiUrl(`/api/inventario/productos?incluirInactivos=true&limite=100&pagina=${page}`), {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
         if (!pageResponse.ok) throw new Error('No se pudieron cargar todas las categorías del inventario.');
@@ -163,7 +164,7 @@ export function InventoryApp() {
     const form = new FormData(event.currentTarget);
     setLoading(true);
     try {
-      const response = await fetch('/api/identidad/sesiones', {
+      const response = await fetch(apiUrl('/api/identidad/sesiones'), {
         signal: AbortSignal.timeout(15000),
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -230,7 +231,7 @@ export function InventoryApp() {
     setLoading(true);
     let productSaved = false;
     try {
-      const response = await fetch(path, {
+      const response = await fetch(apiUrl(path), {
         method: isEdit ? 'PATCH' : 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -242,7 +243,7 @@ export function InventoryApp() {
       if (!isMovement && photo && photo.size) {
         if (!productId) throw new Error('El producto se guardó, pero la API no devolvió su identificador para cargar la fotografía.');
         const upload=new FormData(); upload.append('imagen',photo);
-        const uploaded=await fetch(`/api/inventario/productos/${productId}/imagen`,{method:'POST',headers:{Authorization:`Bearer ${token}`},body:upload});
+        const uploaded=await fetch(apiUrl(`/api/inventario/productos/${productId}/imagen`),{method:'POST',headers:{Authorization:`Bearer ${token}`},body:upload});
         const photoResult=await uploaded.json() as {message?:string};
         if(!uploaded.ok)throw new Error(photoResult.message??'El producto se guardó, pero no se pudo subir su fotografía.');
       }

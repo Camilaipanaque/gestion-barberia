@@ -1,3 +1,5 @@
+import { apiUrl } from './api-url';
+
 export class CustomerHttpError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
@@ -5,7 +7,7 @@ export class CustomerHttpError extends Error {
 export async function customerRequest<T>(path: string, init: RequestInit = {}, token = ''): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, { ...init, signal: init.signal ?? AbortSignal.timeout(15000), headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+    response = await fetch(apiUrl(path), { ...init, signal: init.signal ?? AbortSignal.timeout(15000), headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   } catch {
     throw new CustomerHttpError('La solicitud tardó demasiado o no pudimos conectar con el servidor. Intenta nuevamente en unos momentos.', 0);
   }

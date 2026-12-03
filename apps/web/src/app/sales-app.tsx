@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { apiUrl } from './api-url';
 
 type CatalogItem = { id: string; nombre: string; precio: number | string; stock?: number; sku?: string; descripcion?: string | null };
 type CartLine = { tipo: 'producto' | 'servicio'; referenciaId: string; nombre: string; sku?: string; precio: number; cantidad: number; stock?: number };
@@ -34,7 +35,7 @@ export function SalesApp() {
   const [connected, setConnected] = useState(false);
 
   const request = async (url: string, init: RequestInit = {}) => {
-    const response = await fetch(url, {
+    const response = await fetch(apiUrl(url), {
       ...init,
       signal: init.signal ?? AbortSignal.timeout(15000),
       headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -49,8 +50,8 @@ export function SalesApp() {
     try {
       const headers = { Authorization: `Bearer ${accessToken}` };
       const [productResponse, serviceResponse] = await Promise.all([
-        fetch('/api/inventario/productos?limite=100', { headers }),
-        fetch('/api/servicios?limite=100', { headers }),
+        fetch(apiUrl('/api/inventario/productos?limite=100'), { headers }),
+        fetch(apiUrl('/api/servicios?limite=100'), { headers }),
       ]);
       if (productResponse.status === 401 || serviceResponse.status === 401) {
         localStorage.removeItem('barbers-token'); setToken(''); setConnected(false); setShowLogin(true);
@@ -121,7 +122,7 @@ export function SalesApp() {
     const form = new FormData(event.currentTarget);
     setBusy(true);
     try {
-      const response = await fetch('/api/identidad/sesiones', {
+      const response = await fetch(apiUrl('/api/identidad/sesiones'), {
         signal: AbortSignal.timeout(15000),
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
