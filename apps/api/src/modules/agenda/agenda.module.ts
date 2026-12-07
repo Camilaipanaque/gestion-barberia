@@ -31,6 +31,6 @@ import { CatalogoPublicoController } from './interface/http/catalogo-publico.con
   ],
   controllers: [ServiciosController, ProfesionalesController, CitasController, CatalogoPublicoController],
   providers: [ServiciosService, ProfesionalesService, CitasService],
-  exports: [ServiciosService],
+  exports: [ServiciosService, ProfesionalesService],
 })
 export class AgendaModule {}

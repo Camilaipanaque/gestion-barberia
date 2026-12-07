@@ -26,6 +26,7 @@ import { PromocionEntity } from './modules/fidelizacion/infrastructure/persisten
 import { AuditoriaEntity } from './modules/auditoria/auditoria.entity';
 import { ReportesModule } from './modules/reportes/reportes.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
+import { AsistenteModule } from './modules/asistente/asistente.module';
 import { CustomerFeedbackEntity } from './modules/feedback/infrastructure/persistence/customer-feedback.entity';
 import { databaseConfigFromEnvironment } from './platform/config/database.config';
 
@@ -65,6 +66,7 @@ import { databaseConfigFromEnvironment } from './platform/config/database.config
     FidelizacionModule,
     ReportesModule,
     FeedbackModule,
+    AsistenteModule,
   ],
 })
 export class AppModule {}
