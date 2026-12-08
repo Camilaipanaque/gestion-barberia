@@ -1,10 +1,11 @@
+import { randomBytes } from 'node:crypto';
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MySqlContainer, StartedMySqlContainer } from '@testcontainers/mysql';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { config } from 'dotenv';
 import { DataSource } from 'typeorm';
-import { IdentidadService } from '../../src/modules/identidad/application/identidad.service';
+import { IdentidadService, type PublicUser } from '../../src/modules/identidad/application/identidad.service';
 import { UserRole } from '../../src/modules/identidad/domain/user-role';
 import { SessionEntity } from '../../src/modules/identidad/infrastructure/persistence/session.entity';
 import { UserEntity } from '../../src/modules/identidad/infrastructure/persistence/user.entity';
@@ -236,5 +237,38 @@ describe('[Core][Slow][Identity] Identidad y Clientes + MySQL (integration)', ()
       metodoPago: 'efectivo',
     });
     expect(String(purchases[0].total)).toBe('55.00');
+  });
+
+  it('creates and authenticates the four academic roles in the disposable MySQL container', async () => {
+    const password = () => `Academic-${randomBytes(18).toString('hex')}!`;
+    const accounts: Array<{ user: PublicUser; password: string }> = [];
+    for (const profile of [
+      { fullName: 'Admin Académico', email: 'admin.academico@barbers.test', role: UserRole.ADMIN },
+      { fullName: 'Supervisor Académico', email: 'supervisor.academico@barbers.test', role: UserRole.RECEPTION },
+      { fullName: 'Operador Académico', email: 'operador.academico@barbers.test', role: UserRole.BARBER },
+    ]) {
+      const candidate = password();
+      accounts.push({ user: await identidad.createUser({ ...profile, password: candidate }), password: candidate });
+    }
+    const clientPassword = password();
+    accounts.push({ user: await identidad.registerClient({
+      nombres: 'Cliente Académico',
+      apellidos: 'Aislado',
+      email: 'cliente.academico@barbers.test',
+      telefono: '+51900000004',
+      password: clientPassword,
+      confirmPassword: clientPassword,
+      dni: '70000004',
+    }), password: clientPassword });
+
+    expect(accounts.map(({ user }) => user.role)).toEqual([
+      UserRole.ADMIN, UserRole.RECEPTION, UserRole.BARBER, UserRole.CLIENT,
+    ]);
+    for (const { user, password: candidate } of accounts) {
+      const login = await identidad.login(user.email, candidate);
+      expect(login.user.role).toBe(user.role);
+      expect((await identidad.authenticate(login.accessToken)).user.id).toBe(user.id);
+    }
+    expect(await moduleRef.get(DataSource).getRepository(UserEntity).count({ where: { role: UserRole.ADMIN } })).toBe(1);
   });
 });

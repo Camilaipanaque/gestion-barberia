@@ -75,20 +75,56 @@ export class CustomerFeedbackService {
   }
 
   async resumenAdmin() {
-    const counts = await this.feedback.createQueryBuilder('f')
-      .select('f.type', 'tipo')
-      .addSelect('f.status', 'estado')
-      .addSelect('COUNT(*)', 'cantidad')
-      .groupBy('f.type')
-      .addGroupBy('f.status')
-      .getRawMany<{ tipo: FeedbackType; estado: FeedbackStatus; cantidad: string }>();
-    return counts.reduce((summary, item) => {
-      summary.pendientes += item.estado === 'pending_approval' || item.estado === 'received' ? Number(item.cantidad) : 0;
-      summary.opinionesPendientes += item.tipo === 'opinion' && item.estado === 'pending_approval' ? Number(item.cantidad) : 0;
-      summary.reclamosPendientes += item.tipo === 'complaint' && item.estado !== 'resolved' ? Number(item.cantidad) : 0;
-      summary.sugerenciasPendientes += item.tipo === 'suggestion' && item.estado !== 'resolved' ? Number(item.cantidad) : 0;
-      return summary;
+    const [counts, survey] = await Promise.all([
+      this.feedback.createQueryBuilder('f')
+        .select('f.type', 'tipo')
+        .addSelect('f.status', 'estado')
+        .addSelect('COUNT(*)', 'cantidad')
+        .groupBy('f.type')
+        .addGroupBy('f.status')
+        .getRawMany<{ tipo: FeedbackType; estado: FeedbackStatus; cantidad: string }>(),
+      this.feedback.createQueryBuilder('f')
+        .select('COUNT(f.id)', 'respuestas')
+        .addSelect('COALESCE(AVG(f.calificacion), 0)', 'promedio')
+        .addSelect('SUM(CASE WHEN f.calificacion = 1 THEN 1 ELSE 0 END)', 'unaEstrella')
+        .addSelect('SUM(CASE WHEN f.calificacion = 2 THEN 1 ELSE 0 END)', 'dosEstrellas')
+        .addSelect('SUM(CASE WHEN f.calificacion = 3 THEN 1 ELSE 0 END)', 'tresEstrellas')
+        .addSelect('SUM(CASE WHEN f.calificacion = 4 THEN 1 ELSE 0 END)', 'cuatroEstrellas')
+        .addSelect('SUM(CASE WHEN f.calificacion = 5 THEN 1 ELSE 0 END)', 'cincoEstrellas')
+        .where('f.tipo = :tipo', { tipo: 'opinion' })
+        .andWhere('f.calificacion IS NOT NULL')
+        .getRawOne<{
+          respuestas: string | number;
+          promedio: string | number;
+          unaEstrella: string | number | null;
+          dosEstrellas: string | number | null;
+          tresEstrellas: string | number | null;
+          cuatroEstrellas: string | number | null;
+          cincoEstrellas: string | number | null;
+        }>(),
+    ]);
+    const summary = counts.reduce((total, item) => {
+      total.pendientes += item.estado === 'pending_approval' || item.estado === 'received' ? Number(item.cantidad) : 0;
+      total.opinionesPendientes += item.tipo === 'opinion' && item.estado === 'pending_approval' ? Number(item.cantidad) : 0;
+      total.reclamosPendientes += item.tipo === 'complaint' && item.estado !== 'resolved' ? Number(item.cantidad) : 0;
+      total.sugerenciasPendientes += item.tipo === 'suggestion' && item.estado !== 'resolved' ? Number(item.cantidad) : 0;
+      return total;
     }, { pendientes: 0, opinionesPendientes: 0, reclamosPendientes: 0, sugerenciasPendientes: 0 });
+    const promedio = Number(survey?.promedio ?? 0);
+    return {
+      ...summary,
+      encuestaSatisfaccion: {
+        respuestas: Number(survey?.respuestas ?? 0),
+        promedio: Math.round(promedio * 100) / 100,
+        distribucion: {
+          1: Number(survey?.unaEstrella ?? 0),
+          2: Number(survey?.dosEstrellas ?? 0),
+          3: Number(survey?.tresEstrellas ?? 0),
+          4: Number(survey?.cuatroEstrellas ?? 0),
+          5: Number(survey?.cincoEstrellas ?? 0),
+        },
+      },
+    };
   }
 
   async listarAdmin(tipo?: string, estado?: string, desde?: string, hasta?: string) {

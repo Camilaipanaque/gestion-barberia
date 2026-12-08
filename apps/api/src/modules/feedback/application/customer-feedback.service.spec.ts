@@ -81,4 +81,39 @@ describe('[Core][Fast] CustomerFeedbackService', () => {
     expect(query.andWhere).toHaveBeenNthCalledWith(1, 'f.creadoEn >= :desde', { desde: '2026-12-01 00:00:00' });
     expect(query.andWhere).toHaveBeenNthCalledWith(2, 'f.creadoEn < DATE_ADD(:hasta, INTERVAL 1 DAY)', { hasta: '2026-12-07 00:00:00' });
   });
+
+  it('summarizes satisfaction ratings without exposing individual messages', async () => {
+    const statusQuery = {
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      groupBy: jest.fn().mockReturnThis(),
+      addGroupBy: jest.fn().mockReturnThis(),
+      getRawMany: jest.fn().mockResolvedValue([
+        { tipo: 'opinion', estado: 'pending_approval', cantidad: '2' },
+        { tipo: 'suggestion', estado: 'received', cantidad: '1' },
+      ]),
+    };
+    const surveyQuery = {
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      getRawOne: jest.fn().mockResolvedValue({
+        respuestas: '4', promedio: '4.25', unaEstrella: '0', dosEstrellas: '1',
+        tresEstrellas: '1', cuatroEstrellas: '0', cincoEstrellas: '2',
+      }),
+    };
+    feedback.createQueryBuilder.mockReturnValueOnce(statusQuery).mockReturnValueOnce(surveyQuery);
+
+    const result = await service.resumenAdmin();
+
+    expect(result).toMatchObject({
+      pendientes: 3,
+      opinionesPendientes: 2,
+      sugerenciasPendientes: 1,
+      encuestaSatisfaccion: { respuestas: 4, promedio: 4.25, distribucion: { 1: 0, 2: 1, 3: 1, 4: 0, 5: 2 } },
+    });
+    expect(surveyQuery.where).toHaveBeenCalledWith('f.tipo = :tipo', { tipo: 'opinion' });
+    expect(result).not.toHaveProperty('mensajes');
+  });
 });

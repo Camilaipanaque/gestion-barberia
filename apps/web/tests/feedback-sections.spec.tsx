@@ -40,7 +40,7 @@ it('shows the private admin inbox, moderation queue, and pending badge from API 
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const path = String(input); calls.push(path);
     if (path.endsWith('/identidad/perfil')) return json({ role: 'admin' });
-    if (path.endsWith('/feedback/admin/resumen')) return json({ pendientes: 2, opinionesPendientes: 1, reclamosPendientes: 1, sugerenciasPendientes: 0 });
+    if (path.endsWith('/feedback/admin/resumen')) return json({ pendientes: 2, opinionesPendientes: 1, reclamosPendientes: 1, sugerenciasPendientes: 0, encuestaSatisfaccion: { respuestas: 3, promedio: 4.33, distribucion: { 1: 0, 2: 0, 3: 1, 4: 0, 5: 2 } } });
     if (path.endsWith('/feedback/admin')) return json([{ id: 'private-1', tipo: 'complaint', estado: 'received', asunto: 'Atención', mensaje: 'Mensaje privado del cliente.', creadoEn: new Date().toISOString(), cliente: { id: 'client-1', nombre: 'Cliente Prueba' }, respuesta: null }]);
     return json({});
   }));
@@ -49,6 +49,9 @@ it('shows the private admin inbox, moderation queue, and pending badge from API 
   fireEvent.click(await screen.findByText(/Reclamo/));
   expect(await screen.findByText('Mensaje privado del cliente.')).toBeTruthy();
   expect(screen.getByText('1 opiniones por aprobar')).toBeTruthy();
+  expect(screen.getByText('3')).toBeTruthy();
+  expect(screen.getByText('4.33 / 5')).toBeTruthy();
+  expect(screen.getByLabelText('Distribución de calificaciones')).toBeTruthy();
   expect(calls.some((path) => path.includes('/feedback/admin'))).toBe(true);
 });
 
@@ -75,7 +78,7 @@ it('opens a complaint, saves its status, and sends a private reply', async () =>
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input); const method = init?.method ?? 'GET'; const body = String(init?.body ?? ''); calls.push({ path, method, body });
     if (path.endsWith('/identidad/perfil')) return json({ role: 'admin' });
-    if (path.endsWith('/feedback/admin/resumen')) return json({ pendientes: 1, opinionesPendientes: 0, reclamosPendientes: 1, sugerenciasPendientes: 0 });
+    if (path.endsWith('/feedback/admin/resumen')) return json({ pendientes: 1, opinionesPendientes: 0, reclamosPendientes: 1, sugerenciasPendientes: 0, encuestaSatisfaccion: { respuestas: 0, promedio: 0, distribucion: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } } });
     if (path.endsWith('/feedback/admin')) return json([item]);
     return json({});
   }));
@@ -100,7 +103,7 @@ it('approves a pending opinion from its opened detail', async () => {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input); const method = init?.method ?? 'GET'; const body = String(init?.body ?? ''); calls.push({ path, method, body });
     if (path.endsWith('/identidad/perfil')) return json({ role: 'admin' });
-    if (path.endsWith('/feedback/admin/resumen')) return json({ pendientes: 1, opinionesPendientes: 1, reclamosPendientes: 0, sugerenciasPendientes: 0 });
+    if (path.endsWith('/feedback/admin/resumen')) return json({ pendientes: 1, opinionesPendientes: 1, reclamosPendientes: 0, sugerenciasPendientes: 0, encuestaSatisfaccion: { respuestas: 1, promedio: 5, distribucion: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 1 } } });
     if (path.endsWith('/feedback/admin')) return json([opinion]);
     return json({});
   }));
