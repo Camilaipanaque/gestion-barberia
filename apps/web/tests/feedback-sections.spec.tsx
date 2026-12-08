@@ -50,3 +50,19 @@ it('shows the private admin inbox, moderation queue, and pending badge from API 
   expect(screen.getByText('1 opiniones por aprobar')).toBeTruthy();
   expect(calls.some((path) => path.includes('/feedback/admin'))).toBe(true);
 });
+
+it('does not show zero counters or an empty inbox when the admin query fails', async () => {
+  localStorage.setItem('barbers-token', 'admin-token');
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    if (String(input).endsWith('/identidad/perfil')) return json({ role: 'admin' });
+    return new Response(JSON.stringify({ message: 'Internal server error' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  window.history.replaceState({}, '', '/opiniones');
+  render(<FeedbackAdminApp/>);
+
+  expect(await screen.findByText('Internal server error')).toBeTruthy();
+  expect(screen.queryByText('0 pendientes')).toBeNull();
+  expect(screen.queryByText('0 opiniones por aprobar')).toBeNull();
+  expect(screen.queryByText('No hay mensajes para estos filtros.')).toBeNull();
+});

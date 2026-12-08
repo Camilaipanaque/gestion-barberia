@@ -99,15 +99,15 @@ export class CustomerFeedbackService {
         'f.creadoEn', 'f.revisadoEn', 'f.respondidoEn',
         'cliente.id', 'cliente.nombres', 'cliente.apellidos',
       ])
-      .orderBy('f.created_at', 'DESC');
+      .orderBy('f.creadoEn', 'DESC');
     if (tipo && ['opinion', 'suggestion', 'complaint'].includes(tipo)) query.andWhere('f.type = :tipo', { tipo });
     else if (tipo) throw new BadRequestException('Tipo de mensaje no válido.');
     if (estado && ['pending_approval', 'approved', 'rejected', 'received', 'in_review', 'resolved'].includes(estado)) query.andWhere('f.status = :estado', { estado });
     else if (estado) throw new BadRequestException('Estado de seguimiento no válido.');
     if (desde && !validDateOnly(desde)) throw new BadRequestException('Fecha inicial no válida.');
     if (hasta && !validDateOnly(hasta)) throw new BadRequestException('Fecha final no válida.');
-    if (desde) query.andWhere('f.created_at >= :desde', { desde: `${desde} 00:00:00` });
-    if (hasta) query.andWhere('f.created_at < DATE_ADD(:hasta, INTERVAL 1 DAY)', { hasta: `${hasta} 00:00:00` });
+    if (desde) query.andWhere('f.creadoEn >= :desde', { desde: `${desde} 00:00:00` });
+    if (hasta) query.andWhere('f.creadoEn < DATE_ADD(:hasta, INTERVAL 1 DAY)', { hasta: `${hasta} 00:00:00` });
     const items = await query.take(200).getMany();
     return items.map((item) => ({
       ...this.proyeccion(item),

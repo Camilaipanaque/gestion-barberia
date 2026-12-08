@@ -63,4 +63,22 @@ describe('[Core][Fast] CustomerFeedbackService', () => {
     expect(published[0]).not.toHaveProperty('cliente');
     expect(published[0]).not.toHaveProperty('email');
   });
+
+  it('uses entity property paths when ordering and filtering the admin inbox', async () => {
+    const query = {
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getMany: jest.fn().mockResolvedValue([]),
+    };
+    feedback.createQueryBuilder.mockReturnValue(query);
+
+    await service.listarAdmin(undefined, undefined, '2026-12-01', '2026-12-07');
+
+    expect(query.orderBy).toHaveBeenCalledWith('f.creadoEn', 'DESC');
+    expect(query.andWhere).toHaveBeenNthCalledWith(1, 'f.creadoEn >= :desde', { desde: '2026-12-01 00:00:00' });
+    expect(query.andWhere).toHaveBeenNthCalledWith(2, 'f.creadoEn < DATE_ADD(:hasta, INTERVAL 1 DAY)', { hasta: '2026-12-07 00:00:00' });
+  });
 });
