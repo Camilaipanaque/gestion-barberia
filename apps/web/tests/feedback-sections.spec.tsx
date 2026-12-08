@@ -46,6 +46,7 @@ it('shows the private admin inbox, moderation queue, and pending badge from API 
   }));
   window.history.replaceState({}, '', '/opiniones');
   render(<FeedbackAdminApp/>);
+  fireEvent.click(await screen.findByText(/Reclamo/));
   expect(await screen.findByText('Mensaje privado del cliente.')).toBeTruthy();
   expect(screen.getByText('1 opiniones por aprobar')).toBeTruthy();
   expect(calls.some((path) => path.includes('/feedback/admin'))).toBe(true);
@@ -65,4 +66,62 @@ it('does not show zero counters or an empty inbox when the admin query fails', a
   expect(screen.queryByText('0 pendientes')).toBeNull();
   expect(screen.queryByText('0 opiniones por aprobar')).toBeNull();
   expect(screen.queryByText('No hay mensajes para estos filtros.')).toBeNull();
+});
+
+it('opens a complaint, saves its status, and sends a private reply', async () => {
+  localStorage.setItem('barbers-token', 'admin-token');
+  const item = { id: 'complaint-1', tipo: 'complaint', estado: 'received', asunto: 'Seguimiento', mensaje: 'Necesito ayuda con mi última visita.', calificacion: null, respuesta: null, creadoEn: '2026-12-07T10:00:00.000Z', cliente: { id: 'client-1', nombre: 'Cliente' } };
+  const calls: Array<{ path: string; method: string; body: string }> = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = String(input); const method = init?.method ?? 'GET'; const body = String(init?.body ?? ''); calls.push({ path, method, body });
+    if (path.endsWith('/identidad/perfil')) return json({ role: 'admin' });
+    if (path.endsWith('/feedback/admin/resumen')) return json({ pendientes: 1, opinionesPendientes: 0, reclamosPendientes: 1, sugerenciasPendientes: 0 });
+    if (path.endsWith('/feedback/admin')) return json([item]);
+    return json({});
+  }));
+  window.history.replaceState({}, '', '/opiniones');
+  render(<FeedbackAdminApp/>);
+
+  fireEvent.click(await screen.findByText(/Reclamo/));
+  expect(await screen.findByText('Necesito ayuda con mi última visita.')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Estado de seguimiento'), { target: { value: 'in_review' } });
+  await waitFor(() => expect(calls.some((call) => call.path.endsWith('/feedback/admin/complaint-1/estado') && call.method === 'PATCH' && JSON.parse(call.body).estado === 'in_review')).toBe(true));
+  fireEvent.change(screen.getByLabelText('Estado de seguimiento'), { target: { value: 'resolved' } });
+  await waitFor(() => expect(calls.some((call) => call.path.endsWith('/feedback/admin/complaint-1/estado') && call.method === 'PATCH' && JSON.parse(call.body).estado === 'resolved')).toBe(true));
+  fireEvent.change(screen.getByPlaceholderText('Escribe una respuesta privada'), { target: { value: 'Gracias por avisarnos, revisaremos tu caso.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar respuesta' }));
+  await waitFor(() => expect(calls.some((call) => call.path.endsWith('/feedback/admin/complaint-1/respuesta') && call.method === 'POST' && JSON.parse(call.body).respuesta === 'Gracias por avisarnos, revisaremos tu caso.')).toBe(true));
+});
+
+it('approves a pending opinion from its opened detail', async () => {
+  localStorage.setItem('barbers-token', 'admin-token');
+  const opinion = { id: 'opinion-1', tipo: 'opinion', estado: 'pending_approval', asunto: null, mensaje: 'La atención fue excelente y volveré pronto.', calificacion: 5, respuesta: null, creadoEn: '2026-12-07T10:00:00.000Z', cliente: { id: 'client-1', nombre: 'Cliente' } };
+  const calls: Array<{ path: string; method: string; body: string }> = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = String(input); const method = init?.method ?? 'GET'; const body = String(init?.body ?? ''); calls.push({ path, method, body });
+    if (path.endsWith('/identidad/perfil')) return json({ role: 'admin' });
+    if (path.endsWith('/feedback/admin/resumen')) return json({ pendientes: 1, opinionesPendientes: 1, reclamosPendientes: 0, sugerenciasPendientes: 0 });
+    if (path.endsWith('/feedback/admin')) return json([opinion]);
+    return json({});
+  }));
+  window.history.replaceState({}, '', '/opiniones');
+  render(<FeedbackAdminApp/>);
+
+  fireEvent.click(await screen.findByText(/Opinión · ★★★★★/));
+  expect(await screen.findByText('Calificación: 5/5')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Aprobar y publicar' }));
+  await waitFor(() => expect(calls.some((call) => call.path.endsWith('/feedback/admin/opinion-1/moderacion') && call.method === 'PATCH' && JSON.parse(call.body).decision === 'approved')).toBe(true));
+});
+
+it('lets a customer expand Mis mensajes to read their message and response', async () => {
+  const own = { id: 'own-1', tipo: 'suggestion', estado: 'in_review', asunto: 'Atención', mensaje: 'Este es el mensaje que envié como cliente.', calificacion: null, respuesta: 'Gracias, ya estamos revisando tu sugerencia.', creadoEn: '2026-12-07T10:00:00.000Z' };
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/mias') ? json([own]) : json([])));
+  render(<FeedbackCustomerSection token="client-token" account={{ role: 'cliente' }} onSignIn={vi.fn()}/>);
+
+  await screen.findByText('Mis mensajes');
+  fireEvent.click(document.querySelector('.feedback-own-items details summary')!);
+  expect(await screen.findByText('Este es el mensaje que envié como cliente.')).toBeTruthy();
+  expect(screen.queryByText(/Calificación:/)).toBeNull();
+  expect(screen.getByText('Respuesta privada de la administración:')).toBeTruthy();
+  expect(screen.getByText('Gracias, ya estamos revisando tu sugerencia.')).toBeTruthy();
 });
