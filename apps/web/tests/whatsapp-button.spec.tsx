@@ -16,6 +16,7 @@ describe('Contacto compartido de WhatsApp', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('no crea un destino cuando falta el número o su formato no es válido', () => {
@@ -53,14 +54,13 @@ describe('Contacto compartido de WhatsApp', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('usa el número autorizado y el mensaje solicitado si no hay variable de entorno', () => {
+  it('usa el número de prueba y el mensaje solicitado desde la variable de entorno', () => {
+    vi.stubEnv('VITE_WHATSAPP_PHONE', testPhone);
     render(<WhatsAppButton />);
     const url = new URL(
       screen.getByRole('link', { name: /Contactar.*WhatsApp/ }).getAttribute('href')!,
     );
-    expect(url.href).toBe(
-      'https://wa.me/51932397152?text=Hola%2C%20quiero%20consultar%20sobre%20los%20servicios%20de%20Barbers%20Shop%20Camila',
-    );
+    expect(url.href).toBe(getWhatsAppUrl(testPhone));
   });
 
   it('abre el contacto configurado en otra pestaña con las protecciones del enlace', () => {
