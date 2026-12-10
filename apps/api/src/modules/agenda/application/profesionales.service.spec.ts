@@ -135,8 +135,8 @@ describe('[Component:Profesionales][Core][Fast] ProfesionalesService', () => {
     horarios.find.mockResolvedValue([{ inicio: '09:00:00', fin: '12:00:00' }]);
     bloqueos.find.mockResolvedValue([
       {
-        inicio: new Date(2026, 9, 19, 10, 0),
-        fin: new Date(2026, 9, 19, 10, 30),
+        inicio: new Date('2026-10-19T10:00:00-05:00'),
+        fin: new Date('2026-10-19T10:30:00-05:00'),
       },
     ]);
     citas.find.mockResolvedValue([]);
