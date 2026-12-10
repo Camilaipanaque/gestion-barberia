@@ -313,7 +313,7 @@ export function InventoryApp() {
           </div>
 
           {!connected && <div className="preview-banner"><span className="preview-dot" /><div><b>Conecta tu inventario</b><small>Inicia sesión para consultar los productos reales registrados en MySQL.</small></div><button onClick={() => openDialog('login')}>Conectar con mi cuenta <span>→</span></button></div>}
-          {message && <div className="notice"><span>ⓘ</span>{message}<button onClick={() => setMessage('')} aria-label="Cerrar aviso">×</button></div>}
+          {message && !dialog && <div className="notice"><span>ⓘ</span>{message}<button onClick={() => setMessage('')} aria-label="Cerrar aviso">×</button></div>}
 
           <section className="metrics-grid" aria-label="Resumen del inventario">
             <article className="metric-card"><div className="metric-top"><span className="metric-icon purple">▤</span><span className="metric-caption">CATÁLOGO</span><span className="metric-more">•••</span></div><strong>{products.length}</strong><div className="metric-foot"><span className="metric-mark purple-text">↑</span> Productos registrados</div></article>

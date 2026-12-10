@@ -147,12 +147,21 @@ export function CustomerLanding() {
     const password = String(form.get('password') ?? '');
     let registered = false;
     try {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) {
+        throw new Error('Ingresa un correo electrónico válido.');
+      }
+      if (!password.trim()) throw new Error('Ingresa tu contraseña.');
+      if (password.length > 128) throw new Error('La contraseña no puede superar los 128 caracteres.');
       if (authMode === 'register') {
         const nombres = String(form.get('nombres') ?? '').trim();
         const apellidos = String(form.get('apellidos') ?? '').trim();
         const dni = String(form.get('dni') ?? '').trim();
+        const telefono = String(form.get('telefono') ?? '').trim();
         const confirmPassword = String(form.get('confirmPassword') ?? '');
+        if (nombres.length < 2 || nombres.length > 80) throw new Error('Los nombres deben tener entre 2 y 80 caracteres.');
+        if (apellidos.length < 2 || apellidos.length > 100) throw new Error('Los apellidos deben tener entre 2 y 100 caracteres.');
         if (!/^[0-9]{8}$/.test(dni)) throw new Error('El DNI debe contener exactamente 8 dígitos.');
+        if (telefono.length < 7 || telefono.length > 30) throw new Error('Ingresa un celular de entre 7 y 30 caracteres.');
         if (password.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
         if (password !== confirmPassword) throw new Error('Las contraseñas no coinciden.');
         if (password === dni) throw new Error('Por tu seguridad, no uses tu DNI como contraseña.');
@@ -165,7 +174,7 @@ export function CustomerLanding() {
             apellidos,
             dni,
             email,
-            telefono: String(form.get('telefono') ?? '').trim(),
+            telefono,
             password,
             confirmPassword,
           }),
@@ -218,6 +227,7 @@ export function CustomerLanding() {
     setSelectedSlot('');
     try {
       const query = new URLSearchParams({ fecha: bookingDate, servicioId: serviceId });
+      setReservationCode('');
       const availability = await fetch(apiUrl(`/api/publico/profesionales/${professionalId}/disponibilidad?${query}`));
       const result = await availability.json();
       if (!availability.ok) throw new Error(result.message ?? 'No se pudieron consultar los horarios.');
@@ -246,10 +256,14 @@ export function CustomerLanding() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ profesionalId: professionalId, servicioId: serviceId, fechaHora }),
       });
-      await loadMyAccount(clientToken);
       setSelectedSlot('');
       setReservationCode(reservation.id);
-      setBookingMessage('¡Solicitud de cita enviada! Estado: Pendiente. La encontrarás en “Mis citas”.');
+      setBookingMessage('La solicitud quedó registrada con estado pendiente.');
+      try {
+        await loadMyAccount(clientToken);
+      } catch {
+        setAccountError('La reserva se registró, pero no pudimos actualizar tus citas. Intenta nuevamente más tarde.');
+      }
     } catch (error) {
       setBookingMessage(error instanceof Error ? error.message : 'No se pudo reservar este horario.');
     } finally {
@@ -358,7 +372,8 @@ export function CustomerLanding() {
             {availabilityMessage && <p className="customer-booking-message" role="status">{availabilityMessage}</p>}
             {slots.length > 0 && <div className="customer-slot-picker"><b>Horarios disponibles</b><div>{slots.map((slot) => <button key={slot.inicio} className={selectedSlot === slot.inicio ? 'selected' : ''} onClick={() => setSelectedSlot(slot.inicio)}>{slot.inicio}</button>)}</div></div>}
             {slots.length > 0 && <div className="customer-confirm-row"><span>{account ? `Reservando como ${account.fullName}` : 'Inicia sesión para confirmar tu horario.'}</span><button className="customer-primary" onClick={() => void reserveSlot()} disabled={!selectedSlot || bookingBusy}>{bookingBusy ? 'Reservando…' : 'Confirmar cita'} <span>→</span></button></div>}
-            {bookingMessage && <p className="customer-booking-message" role="status">{bookingMessage}{reservationCode && <> Código de reserva: <strong>{reservationCode}</strong>.</>}</p>}
+             {bookingMessage && <p className="customer-booking-message" role="status">{reservationCode ? <><strong>RESERVA EXITOSA</strong><br />{bookingMessage} Código: <strong>{reservationCode}</strong>.</> : bookingMessage}</p>}
+             {reservationCode && <a className="customer-primary" href="#mi-cuenta">Ir directamente a Mis citas <span aria-hidden="true">→</span></a>}
             {!account && <button className="customer-text-button" onClick={() => { setAuthMode('login'); setAuthError(''); setAuthOpen(true); }}>¿Ya tienes cuenta? Inicia sesión para ver tus citas.</button>}
           </div>
         </section>

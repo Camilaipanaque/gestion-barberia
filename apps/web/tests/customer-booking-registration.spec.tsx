@@ -19,6 +19,45 @@ describe('Reservas y registro público', () => {
     expect(await screen.findByText(/No pudimos cargar los profesionales/)).toBeTruthy();
   });
 
+  it('confirma una reserva y ofrece acceso directo a Mis citas', async () => {
+    const professional = { id: 'professional-id', nombre: 'Profesional', especialidad: null, descripcion: null, servicios: [{ id: service.id }] };
+    window.history.replaceState({}, '', '/?servicioId=service-id#reservas');
+    localStorage.setItem('barbers-client-token', 'memory-test-token');
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === '/api/publico/servicios') return json([service]);
+      if (path === '/api/publico/profesionales') return json([professional]);
+      if (path === '/api/identidad/perfil') return json(account);
+      if (path.includes('/disponibilidad?')) return json({ slots: [{ inicio: '10:00', fin: '10:30' }] });
+      if (path === '/api/citas/mias' && init?.method === 'POST') return json({ id: 'reservation-123' }, 201);
+      if (path === '/api/citas/mias') return json({ items: [] });
+      return json([]);
+    }));
+    render(<CustomerLanding />);
+
+    await screen.findByRole('option', { name: /Servicio real del catálogo/ });
+    await waitFor(() => expect((screen.getByLabelText('Profesional') as HTMLSelectElement).value).toBe(professional.id));
+    fireEvent.click(screen.getByRole('button', { name: /Ver horarios/ }));
+    fireEvent.click(await screen.findByRole('button', { name: '10:00' }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar cita/ }));
+
+    expect(await screen.findByText('RESERVA EXITOSA')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Mis citas/ }).getAttribute('href')).toBe('#mi-cuenta');
+  });
+
+  it('rechaza correo inválido en Ingresar antes de llamar a la API', async () => {
+    const fetchMock = vi.fn(async (_path: string) => json([]));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<CustomerLanding />);
+    await screen.findByText('Todavía no hay productos activos publicados en el inventario.');
+    fireEvent.click(screen.getByRole('button', { name: /Ingresar/ }));
+    fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'correo-invalido' } });
+    fireEvent.change(screen.getByLabelText('Contraseña', { exact: true }), { target: { value: 'clave-segura' } });
+    fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/correo electrónico válido/i);
+    expect(fetchMock.mock.calls.some(call => String(call[0]).includes('/identidad/sesiones'))).toBe(false);
+  });
+
   it('conserva el corte de la revista seleccionado durante registro e inicio de sesión', async () => {
     const professional = { id: 'professional-id', nombre: 'Profesional', especialidad: null, descripcion: null, servicios: [{ id: service.id }] };
     vi.stubGlobal('fetch', vi.fn(async (path: string) => {
@@ -91,17 +130,17 @@ describe('Reservas y registro público', () => {
     expect(await screen.findByRole('option', { name: /Servicio real del catálogo/ })).toBeTruthy();
   });
 
-  async function fillRegistration(overrides: { dni?: string; confirmation?: string } = {}) {
+  async function fillRegistration(overrides: { dni?: string; confirmation?: string; password?: string; nombres?: string; submit?: boolean } = {}) {
     fireEvent.click(screen.getByRole('button', { name: /Ingresar/ }));
     fireEvent.click(screen.getByRole('button', { name: /Primera vez/ }));
-    fireEvent.change(screen.getByLabelText('Nombres'), { target: { value: 'Cliente' } });
+    fireEvent.change(screen.getByLabelText('Nombres'), { target: { value: overrides.nombres ?? 'Cliente' } });
     fireEvent.change(screen.getByLabelText('Apellidos'), { target: { value: 'Prueba' } });
     fireEvent.change(screen.getByLabelText('DNI'), { target: { value: overrides.dni ?? '01234567' } });
     fireEvent.change(screen.getByLabelText('Celular'), { target: { value: '+51 900 000 000' } });
     fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: account.email } });
-    fireEvent.change(screen.getByLabelText('Contraseña', { exact: true }), { target: { value: 'Test123!' } });
-    fireEvent.change(screen.getByLabelText('Confirmar contraseña'), { target: { value: overrides.confirmation ?? 'Test123!' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Crear cuenta/ }));
+    fireEvent.change(screen.getByLabelText('Contraseña', { exact: true }), { target: { value: overrides.password ?? 'Test123!' } });
+    fireEvent.change(screen.getByLabelText('Confirmar contraseña'), { target: { value: overrides.confirmation ?? overrides.password ?? 'Test123!' } });
+    if (overrides.submit !== false) fireEvent.click(screen.getByRole('button', { name: /^Crear cuenta/ }));
   }
 
   it('rechaza un DNI incompleto sin enviar el registro', async () => {
@@ -120,6 +159,25 @@ describe('Reservas y registro público', () => {
     render(<CustomerLanding />);
     await fillRegistration({ confirmation: 'Different!' });
     expect((await screen.findByRole('alert')).textContent).toMatch(/contraseñas no coinciden/);
+    expect(fetchMock.mock.calls.some(call => String(call[0]).includes('/clientes/registro'))).toBe(false);
+  });
+
+  it('rechaza contraseñas de registro menores a ocho caracteres sin enviar el registro', async () => {
+    const fetchMock = vi.fn(async (_path: string) => json([]));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<CustomerLanding />);
+    await fillRegistration({ password: 'short' });
+    expect((await screen.findByRole('alert')).textContent).toMatch(/al menos 8 caracteres/i);
+    expect(fetchMock.mock.calls.some(call => String(call[0]).includes('/clientes/registro'))).toBe(false);
+  });
+
+  it('rechaza nombres compuestos sólo por espacios antes de enviar el registro', async () => {
+    const fetchMock = vi.fn(async (_path: string) => json([]));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<CustomerLanding />);
+    await fillRegistration({ nombres: '  ', submit: false });
+    fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/nombres deben tener entre 2 y 80 caracteres/);
     expect(fetchMock.mock.calls.some(call => String(call[0]).includes('/clientes/registro'))).toBe(false);
   });
 
