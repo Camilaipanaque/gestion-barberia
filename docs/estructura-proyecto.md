@@ -85,15 +85,15 @@ La dirección de dependencia es: `interface → application → domain`; `infras
 
 ### 2.3 Módulos de negocio
 
-| Módulo         | Es responsable de                                          | Operaciones típicas                                                           |
-| -------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Módulo         | Es responsable de                                                      | Operaciones típicas                                                                |
+| -------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `agenda`       | Catálogo de servicios, profesionales, horarios, disponibilidad y citas | Administrar servicios y profesionales; definir horarios, bloqueos y disponibilidad |
-| `clientes`     | Datos de contacto y perfil del cliente                     | Registrar, buscar, actualizar y consultar los historiales de citas y compras  |
-| `ventas`       | Ventas, líneas, pagos, totales y anulaciones               | Abrir venta, cobrar, registrar método de pago y anular con motivo             |
-| `inventario`   | Productos, existencias y movimientos                       | Registrar entrada/salida/ajuste y avisar stock mínimo                         |
-| `fidelizacion` | Clientes frecuentes y promociones personalizadas          | Detectar recurrencia por historial y registrar promociones con vigencia        |
-| `reportes`     | Lecturas agregadas para gestión                            | Citas, ventas por período, servicios realizados e inventario                   |
-| `identidad`    | Usuarios, autenticación, roles y auditoría                 | Iniciar sesión, validar permisos y registrar acciones sensibles               |
+| `clientes`     | Datos de contacto y perfil del cliente                                 | Registrar, buscar, actualizar y consultar los historiales de citas y compras       |
+| `ventas`       | Ventas, líneas, pagos, totales y anulaciones                           | Abrir venta, cobrar, registrar método de pago y anular con motivo                  |
+| `inventario`   | Productos, existencias y movimientos                                   | Registrar entrada/salida/ajuste y avisar stock mínimo                              |
+| `fidelizacion` | Clientes frecuentes y promociones personalizadas                       | Detectar recurrencia por historial y registrar promociones con vigencia            |
+| `reportes`     | Lecturas agregadas para gestión                                        | Citas, ventas por período, servicios realizados e inventario                       |
+| `identidad`    | Usuarios, autenticación, roles y auditoría                             | Iniciar sesión, validar permisos y registrar acciones sensibles                    |
 
 Cuando un caso de uso necesita otra capacidad, llama a su fachada o a un puerto definido; no accede a tablas ajenas. Operaciones que actualizan venta, stock y puntos deben definir explícitamente su consistencia y manejo de fallos antes de implementarse.
 
@@ -191,26 +191,26 @@ Identidad, Clientes, Agenda, Inventario, Ventas, Fidelización y Reportes cuenta
 
 El árbol `app/Http`, `Models`, `Services`, `Repositories`, `resources/views` y `routes` sirve como mapa funcional. No se copia literalmente porque este repositorio usa NestJS, TypeORM, React y Vite. Se conserva la separación de responsabilidades y cada elemento se ubica en la convención de su framework:
 
-| Elemento del árbol de referencia | Equivalente en este repositorio | Criterio |
-| --- | --- | --- |
-| `app/Http/Controllers/*Controller.php` | `apps/api/src/modules/<modulo>/interface/http/*.controller.ts` | Cada controller Nest define su prefijo con `@Controller()` y sus operaciones con decoradores HTTP. |
-| `app/Http/Requests/*Request.php` | `apps/api/src/modules/<modulo>/interface/http/dto/*.dto.ts` | DTOs con `class-validator`; `ValidationPipe` rechaza propiedades no declaradas. |
-| `app/Http/Middleware/CheckRole.php` | `modules/identidad/interface/http/auth.guard.ts`, `roles.guard.ts` y `@Roles()` | Guards autentican la sesión y autorizan roles por ruta. |
-| `app/Models/*.php` | `domain/` para conceptos/reglas y `infrastructure/persistence/*.entity.ts` para TypeORM | La entidad de persistencia no reemplaza al modelo de dominio cuando existan reglas propias. |
-| `app/Services/*.php` | `apps/api/src/modules/<modulo>/application/*.service.ts` | Coordina casos de uso. Las reglas específicas pertenecen a `domain/`. |
-| `app/Repositories/*Repository.php` | `infrastructure/persistence/` | Ubicar aquí adaptadores y repositorios del módulo dueño de los datos; no compartir repositorios ORM entre módulos. |
-| `app/Policies/*Policy.php` | `domain/policies/` para reglas de negocio; guards y policies de aplicación para autorización HTTP | Una regla de negocio no debe depender del transporte HTTP. |
-| `bootstrap/app.php` | `apps/api/src/main.ts` y `apps/api/src/app.module.ts` | `main.ts` configura el servidor; `AppModule` ensambla dependencias y módulos. |
-| `config/*.php` | `apps/api/src/platform/config/` y variables documentadas en `.env.example` | No versionar `.env` ni credenciales locales. |
-| `database/migrations/*.php` | `apps/api/migrations/*.ts` | Cambios de esquema versionados con TypeORM; `synchronize` permanece desactivado. |
-| `database/seeders` y `factories` | Seeds de desarrollo controlados por configuración y fixtures/factories bajo `apps/api/test/` | Datos ficticios optativos; nunca deben insertarse automáticamente en producción. |
-| `resources/views/**/*.blade.php` | `apps/web/src/features/<funcionalidad>/pages/*.tsx` y componentes React | La web se organiza por funcionalidad; no se crea una capa Blade paralela. |
-| `resources/css`, `resources/js` | CSS/TS de `apps/web/src/features/` y recursos compartidos de `apps/web/src/shared/` | Mantener juntos presentación, interacción y consumo de API de cada funcionalidad. |
-| `public/images/*` | `apps/web/public/` | Recursos estáticos públicos servidos por Vite. |
-| `routes/api.php` y `routes/web.php` | Decoradores de `*.controller.ts` en el API y router React en `apps/web/src/app/` | Las rutas API y de navegación pertenecen a sus aplicaciones respectivas. |
-| `tests/Unit` | `*.spec.ts` junto al módulo o `apps/api/test/unit/` | Prueba aislada de reglas y casos de uso. |
-| `tests/Feature` | `apps/api/test/integration/` y `apps/api/test/e2e-api/` | Integra persistencia, guards, validación y rutas HTTP. |
-| `docs/*` | `docs/` | Requisitos, arquitectura, contrato OpenAPI, guías y decisiones. |
+| Elemento del árbol de referencia       | Equivalente en este repositorio                                                                   | Criterio                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `app/Http/Controllers/*Controller.php` | `apps/api/src/modules/<modulo>/interface/http/*.controller.ts`                                    | Cada controller Nest define su prefijo con `@Controller()` y sus operaciones con decoradores HTTP.                 |
+| `app/Http/Requests/*Request.php`       | `apps/api/src/modules/<modulo>/interface/http/dto/*.dto.ts`                                       | DTOs con `class-validator`; `ValidationPipe` rechaza propiedades no declaradas.                                    |
+| `app/Http/Middleware/CheckRole.php`    | `modules/identidad/interface/http/auth.guard.ts`, `roles.guard.ts` y `@Roles()`                   | Guards autentican la sesión y autorizan roles por ruta.                                                            |
+| `app/Models/*.php`                     | `domain/` para conceptos/reglas y `infrastructure/persistence/*.entity.ts` para TypeORM           | La entidad de persistencia no reemplaza al modelo de dominio cuando existan reglas propias.                        |
+| `app/Services/*.php`                   | `apps/api/src/modules/<modulo>/application/*.service.ts`                                          | Coordina casos de uso. Las reglas específicas pertenecen a `domain/`.                                              |
+| `app/Repositories/*Repository.php`     | `infrastructure/persistence/`                                                                     | Ubicar aquí adaptadores y repositorios del módulo dueño de los datos; no compartir repositorios ORM entre módulos. |
+| `app/Policies/*Policy.php`             | `domain/policies/` para reglas de negocio; guards y policies de aplicación para autorización HTTP | Una regla de negocio no debe depender del transporte HTTP.                                                         |
+| `bootstrap/app.php`                    | `apps/api/src/main.ts` y `apps/api/src/app.module.ts`                                             | `main.ts` configura el servidor; `AppModule` ensambla dependencias y módulos.                                      |
+| `config/*.php`                         | `apps/api/src/platform/config/` y variables documentadas en `.env.example`                        | No versionar `.env` ni credenciales locales.                                                                       |
+| `database/migrations/*.php`            | `apps/api/migrations/*.ts`                                                                        | Cambios de esquema versionados con TypeORM; `synchronize` permanece desactivado.                                   |
+| `database/seeders` y `factories`       | Seeds de desarrollo controlados por configuración y fixtures/factories bajo `apps/api/test/`      | Datos ficticios optativos; nunca deben insertarse automáticamente en producción.                                   |
+| `resources/views/**/*.blade.php`       | `apps/web/src/features/<funcionalidad>/pages/*.tsx` y componentes React                           | La web se organiza por funcionalidad; no se crea una capa Blade paralela.                                          |
+| `resources/css`, `resources/js`        | CSS/TS de `apps/web/src/features/` y recursos compartidos de `apps/web/src/shared/`               | Mantener juntos presentación, interacción y consumo de API de cada funcionalidad.                                  |
+| `public/images/*`                      | `apps/web/public/`                                                                                | Recursos estáticos públicos servidos por Vite.                                                                     |
+| `routes/api.php` y `routes/web.php`    | Decoradores de `*.controller.ts` en el API y router React en `apps/web/src/app/`                  | Las rutas API y de navegación pertenecen a sus aplicaciones respectivas.                                           |
+| `tests/Unit`                           | `*.spec.ts` junto al módulo o `apps/api/test/unit/`                                               | Prueba aislada de reglas y casos de uso.                                                                           |
+| `tests/Feature`                        | `apps/api/test/integration/` y `apps/api/test/e2e-api/`                                           | Integra persistencia, guards, validación y rutas HTTP.                                                             |
+| `docs/*`                               | `docs/`                                                                                           | Requisitos, arquitectura, contrato OpenAPI, guías y decisiones.                                                    |
 
 ### Estructura concreta del monorepo
 

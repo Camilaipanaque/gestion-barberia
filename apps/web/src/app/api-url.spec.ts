@@ -18,8 +18,12 @@ describe('API URL configuration', () => {
     vi.stubEnv('VITE_API_BASE_URL', 'https://gestion-barberia-production.up.railway.app/api/');
     const { apiUrl, apiAssetUrl } = await import('./api-url');
 
-    expect(apiUrl('/api/publico/servicios')).toBe('https://gestion-barberia-production.up.railway.app/api/publico/servicios');
-    expect(apiAssetUrl('/api/publico/servicios/imagenes/photo.jpg')).toBe('https://gestion-barberia-production.up.railway.app/api/publico/servicios/imagenes/photo.jpg');
+    expect(apiUrl('/api/publico/servicios')).toBe(
+      'https://gestion-barberia-production.up.railway.app/api/publico/servicios',
+    );
+    expect(apiAssetUrl('/api/publico/servicios/imagenes/photo.jpg')).toBe(
+      'https://gestion-barberia-production.up.railway.app/api/publico/servicios/imagenes/photo.jpg',
+    );
     expect(apiAssetUrl('/services/barberia.jpg')).toBe('/services/barberia.jpg');
   });
 });

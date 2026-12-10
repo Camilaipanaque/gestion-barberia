@@ -42,18 +42,20 @@ describe('[Core][Slow][Identity] Identidad REST (system / API E2E)', () => {
         })
         .expect(200)
     ).body.accessToken;
-    originalBarberPhone = (await app.get(DataSource).getRepository(UserEntity).findOneByOrFail({
-      email: 'barbero.demo@barbers.local',
-    })).phone;
+    originalBarberPhone = (
+      await app.get(DataSource).getRepository(UserEntity).findOneByOrFail({
+        email: 'barbero.demo@barbers.local',
+      })
+    ).phone;
   });
 
   afterAll(async () => {
     if (app) {
       if (originalBarberPhone !== undefined) {
-        await app.get(DataSource).getRepository(UserEntity).update(
-          { email: 'barbero.demo@barbers.local' },
-          { phone: originalBarberPhone },
-        );
+        await app
+          .get(DataSource)
+          .getRepository(UserEntity)
+          .update({ email: 'barbero.demo@barbers.local' }, { phone: originalBarberPhone });
       }
       if (createdClientIds.length > 0) {
         await app

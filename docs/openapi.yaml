@@ -269,7 +269,11 @@ paths:
         - { in: query, name: bajoStock, schema: { type: boolean } }
         - { in: query, name: incluirInactivos, schema: { type: boolean, default: false } }
         - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
-        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - {
+            in: query,
+            name: limite,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 20 },
+          }
       responses:
         '200': { description: Página de productos; barberos solo ven productos activos }
         '401': { description: No autenticado }
@@ -370,7 +374,11 @@ paths:
         - { in: query, name: hasta, schema: { type: string, format: date } }
         - { in: query, name: codigoTicket, schema: { type: string, maxLength: 40 } }
         - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
-        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - {
+            in: query,
+            name: limite,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 20 },
+          }
       responses:
         '200': { description: Página de ventas con cliente, cajero y líneas vendidas }
         '401': { description: No autenticado }
@@ -397,9 +405,17 @@ paths:
       parameters:
         - { in: query, name: desde, schema: { type: string, format: date } }
         - { in: query, name: hasta, schema: { type: string, format: date } }
-        - { in: query, name: minVisitas, schema: { type: integer, minimum: 1, maximum: 100, default: 3 } }
+        - {
+            in: query,
+            name: minVisitas,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 3 },
+          }
         - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
-        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - {
+            in: query,
+            name: limite,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 20 },
+          }
       responses:
         '200': { description: Clientes con visitas finalizadas, última visita y ventas del período }
         '403': { description: Rol sin permiso }
@@ -504,7 +520,10 @@ paths:
       parameters:
         - { in: query, name: incluirInactivos, schema: { type: boolean, default: false } }
       responses:
-        '200': { description: Profesionales activos; administración y recepción pueden incluir inactivos }
+        '200':
+          {
+            description: Profesionales activos; administración y recepción pueden incluir inactivos,
+          }
         '401': { description: No autenticado }
   /profesionales/{id}:
     get:
@@ -635,9 +654,18 @@ paths:
         - { in: query, name: clienteId, schema: { type: string, format: uuid } }
         - { in: query, name: profesionalId, schema: { type: string, format: uuid } }
         - { in: query, name: estado, schema: { $ref: '#/components/schemas/EstadoCita' } }
-        - { in: query, name: soloFuturas, description: Limita resultados a citas cuya fecha y hora aún no han pasado; no afecta el historial si se omite, schema: { type: string, enum: ['true'] } }
+        - {
+            in: query,
+            name: soloFuturas,
+            description: Limita resultados a citas cuya fecha y hora aún no han pasado; no afecta el historial si se omite,
+            schema: { type: string, enum: ['true'] },
+          }
         - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
-        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - {
+            in: query,
+            name: limite,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 20 },
+          }
       responses:
         '200': { description: Página de citas; barberos solo consultan su propia agenda }
         '401': { description: No autenticado }
@@ -811,7 +839,8 @@ components:
       type: object
       required: [usuarioId]
       properties:
-        usuarioId: { type: string, format: uuid, description: UUID de una cuenta activa con rol barbero }
+        usuarioId:
+          { type: string, format: uuid, description: UUID de una cuenta activa con rol barbero }
         especialidad: { type: [string, 'null'], minLength: 2, maxLength: 120 }
         descripcion: { type: [string, 'null'], maxLength: 2000 }
     ActualizarProfesionalInput:

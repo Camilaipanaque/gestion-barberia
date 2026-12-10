@@ -12,9 +12,19 @@ import { ReportesService } from '../../application/reportes.service';
 export class ReportesController {
   constructor(private readonly reportes: ReportesService) {}
 
-  @Get('panel') panel() { return this.reportes.panel(); }
-  @Get('citas') citas(@Query() query: ConsultaPeriodoDto) { return this.reportes.citas(query); }
-  @Get('ventas') ventas(@Query() query: ConsultaPeriodoDto) { return this.reportes.ventas(query); }
-  @Get('servicios-realizados') servicios(@Query() query: ConsultaPeriodoDto) { return this.reportes.serviciosRealizados(query); }
-  @Get('inventario') inventario() { return this.reportes.inventario(); }
+  @Get('panel') panel() {
+    return this.reportes.panel();
+  }
+  @Get('citas') citas(@Query() query: ConsultaPeriodoDto) {
+    return this.reportes.citas(query);
+  }
+  @Get('ventas') ventas(@Query() query: ConsultaPeriodoDto) {
+    return this.reportes.ventas(query);
+  }
+  @Get('servicios-realizados') servicios(@Query() query: ConsultaPeriodoDto) {
+    return this.reportes.serviciosRealizados(query);
+  }
+  @Get('inventario') inventario() {
+    return this.reportes.inventario();
+  }
 }

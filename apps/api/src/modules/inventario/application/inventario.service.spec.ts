@@ -23,11 +23,20 @@ describe('[Core][Fast][Inventory] InventarioService', () => {
     save: jest.fn(async (value) => value),
     createQueryBuilder: jest.fn(),
   };
-  const movimientosRepo = { create: jest.fn((value) => value), save: jest.fn(async (value) => value), find: jest.fn() };
+  const movimientosRepo = {
+    create: jest.fn((value) => value),
+    save: jest.fn(async (value) => value),
+    find: jest.fn(),
+  };
   const managerProductoRepo = { findOne: jest.fn(), save: jest.fn(async (value) => value) };
-  const managerMovimientoRepo = { create: jest.fn((value) => value), save: jest.fn(async (value) => value) };
+  const managerMovimientoRepo = {
+    create: jest.fn((value) => value),
+    save: jest.fn(async (value) => value),
+  };
   const manager = {
-    getRepository: jest.fn((entity) => entity === ProductoEntity ? managerProductoRepo : managerMovimientoRepo),
+    getRepository: jest.fn((entity) =>
+      entity === ProductoEntity ? managerProductoRepo : managerMovimientoRepo,
+    ),
   };
   const dataSource = { transaction: jest.fn((callback) => callback(manager)) };
   let service: InventarioService;
@@ -61,26 +70,52 @@ describe('[Core][Fast][Inventory] InventarioService', () => {
   });
 
   it('registra un producto normalizado con stock cero y rechaza SKU duplicado', async () => {
-    await service.crear({ sku: ' BEL-001 ', nombre: ' Cera modeladora ', categoria: 'Cosmética natural', precio: 35.9 });
-    expect(productosRepo.create).toHaveBeenCalledWith(expect.objectContaining({
-      sku: 'BEL-001', nombre: 'Cera modeladora', categoria: 'Cosmética natural', precio: '35.90', stockMinimo: 0, activo: true,
-    }));
+    await service.crear({
+      sku: ' BEL-001 ',
+      nombre: ' Cera modeladora ',
+      categoria: 'Cosmética natural',
+      precio: 35.9,
+    });
+    expect(productosRepo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sku: 'BEL-001',
+        nombre: 'Cera modeladora',
+        categoria: 'Cosmética natural',
+        precio: '35.90',
+        stockMinimo: 0,
+        activo: true,
+      }),
+    );
     expect(productosRepo.save).toHaveBeenCalledTimes(1);
 
     productosRepo.findOne.mockResolvedValue(null);
-    await service.crear({ sku: 'BEL-002', nombre: 'Producto fuera de publicación', precio: 10, activo: false });
-    expect(productosRepo.create).toHaveBeenLastCalledWith(expect.objectContaining({ sku: 'BEL-002', activo: false }));
+    await service.crear({
+      sku: 'BEL-002',
+      nombre: 'Producto fuera de publicación',
+      precio: 10,
+      activo: false,
+    });
+    expect(productosRepo.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sku: 'BEL-002', activo: false }),
+    );
 
     productosRepo.findOne.mockResolvedValue({ id: 'existing' });
-    await expect(service.crear({ sku: 'BEL-001', nombre: 'Otro producto', precio: 10 }))
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.crear({ sku: 'BEL-001', nombre: 'Otro producto', precio: 10 }),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('lista productos activos, filtra stock bajo y pagina los resultados', async () => {
     const builder = productosRepo.createQueryBuilder();
     builder.getManyAndCount.mockResolvedValue([[product], 1]);
-    await expect(service.listar({ bajoStock: true, pagina: 2, limite: 10 }, false)).resolves.toMatchObject({
-      items: [product], pagina: 2, limite: 10, total: 1, paginas: 1,
+    await expect(
+      service.listar({ bajoStock: true, pagina: 2, limite: 10 }, false),
+    ).resolves.toMatchObject({
+      items: [product],
+      pagina: 2,
+      limite: 10,
+      total: 1,
+      paginas: 1,
     });
     expect(builder.andWhere).toHaveBeenCalledWith('p.activo = true');
     expect(builder.andWhere).toHaveBeenCalledWith('p.stock <= p.stockMinimo');
@@ -90,12 +125,16 @@ describe('[Core][Fast][Inventory] InventarioService', () => {
   it('actualiza precio y rechaza SKU usado por otro producto', async () => {
     productosRepo.findOne.mockResolvedValue({ ...product });
     await service.actualizar(product.id, { precio: 42.5, stockMinimo: 2 });
-    expect(productosRepo.save).toHaveBeenCalledWith(expect.objectContaining({ precio: '42.50', stockMinimo: 2 }));
+    expect(productosRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({ precio: '42.50', stockMinimo: 2 }),
+    );
 
     productosRepo.findOne.mockImplementation(async ({ where }) =>
       where.id ? { ...product } : { id: 'otro-producto', sku: 'BEL-002' },
     );
-    await expect(service.actualizar(product.id, { sku: 'BEL-002' })).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.actualizar(product.id, { sku: 'BEL-002' })).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('registra entrada y salida en transacción, bloqueando el producto y guardando autor y motivo', async () => {
@@ -103,53 +142,82 @@ describe('[Core][Fast][Inventory] InventarioService', () => {
     managerProductoRepo.findOne.mockResolvedValue(actual);
     const request = { identity: { user: { id: 'user-1' } } } as AuthenticatedRequest;
 
-    await service.registrarEntrada(product.id, { cantidad: 4, motivo: 'Compra proveedor' }, request);
-    expect(managerProductoRepo.findOne).toHaveBeenCalledWith(expect.objectContaining({
-      lock: { mode: 'pessimistic_write' },
-    }));
+    await service.registrarEntrada(
+      product.id,
+      { cantidad: 4, motivo: 'Compra proveedor' },
+      request,
+    );
+    expect(managerProductoRepo.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lock: { mode: 'pessimistic_write' },
+      }),
+    );
     expect(actual.stock).toBe(7);
-    expect(managerMovimientoRepo.save).toHaveBeenCalledWith(expect.objectContaining({
-      tipo: TipoMovimientoInventario.ENTRADA, cantidad: 4, motivo: 'Compra proveedor',
-    }));
+    expect(managerMovimientoRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tipo: TipoMovimientoInventario.ENTRADA,
+        cantidad: 4,
+        motivo: 'Compra proveedor',
+      }),
+    );
 
     await service.registrarSalida(product.id, { cantidad: 2, motivo: 'Producto dañado' }, request);
     expect(actual.stock).toBe(5);
-    expect(managerMovimientoRepo.save).toHaveBeenLastCalledWith(expect.objectContaining({
-      tipo: TipoMovimientoInventario.SALIDA, cantidad: 2, motivo: 'Producto dañado',
-    }));
+    expect(managerMovimientoRepo.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tipo: TipoMovimientoInventario.SALIDA,
+        cantidad: 2,
+        motivo: 'Producto dañado',
+      }),
+    );
   });
 
   it('exige motivo para salida, evita stock negativo y permite ajustar inventario inactivo', async () => {
     const request = { identity: { user: { id: 'user-1' } } } as AuthenticatedRequest;
-    expect(() => service.registrarSalida(product.id, { cantidad: 1, motivo: '  ' }, request))
-      .toThrow(BadRequestException);
+    expect(() =>
+      service.registrarSalida(product.id, { cantidad: 1, motivo: '  ' }, request),
+    ).toThrow(BadRequestException);
     expect(dataSource.transaction).not.toHaveBeenCalled();
 
     managerProductoRepo.findOne.mockResolvedValue({ ...product, stock: 1 });
-    await expect(service.registrarSalida(product.id, { cantidad: 2, motivo: 'Uso interno' }, request))
-      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.registrarSalida(product.id, { cantidad: 2, motivo: 'Uso interno' }, request),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(managerProductoRepo.save).not.toHaveBeenCalled();
     expect(managerMovimientoRepo.save).not.toHaveBeenCalled();
 
     const stockCompleto = { ...product, stock: 2 };
     managerProductoRepo.findOne.mockResolvedValue(stockCompleto);
-    await service.registrarSalida(product.id, { cantidad: 2, motivo: 'Venta de últimas unidades' }, request);
+    await service.registrarSalida(
+      product.id,
+      { cantidad: 2, motivo: 'Venta de últimas unidades' },
+      request,
+    );
     expect(stockCompleto.stock).toBe(0);
     expect(managerProductoRepo.save).toHaveBeenCalledWith(stockCompleto);
-    expect(managerMovimientoRepo.save).toHaveBeenCalledWith(expect.objectContaining({
-      tipo: TipoMovimientoInventario.SALIDA,
-      cantidad: 2,
-      motivo: 'Venta de últimas unidades',
-    }));
+    expect(managerMovimientoRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tipo: TipoMovimientoInventario.SALIDA,
+        cantidad: 2,
+        motivo: 'Venta de últimas unidades',
+      }),
+    );
 
     const inactivo = { ...product, activo: false, stock: 0 };
     managerProductoRepo.findOne.mockResolvedValue(inactivo);
-    await service.registrarEntrada(product.id, { cantidad: 5, motivo: 'Ingreso previo a publicación' }, request);
+    await service.registrarEntrada(
+      product.id,
+      { cantidad: 5, motivo: 'Ingreso previo a publicación' },
+      request,
+    );
     expect(inactivo.stock).toBe(5);
-    expect(managerMovimientoRepo.save).toHaveBeenLastCalledWith(expect.objectContaining({ tipo: TipoMovimientoInventario.ENTRADA, cantidad: 5 }));
+    expect(managerMovimientoRepo.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tipo: TipoMovimientoInventario.ENTRADA, cantidad: 5 }),
+    );
 
     managerProductoRepo.findOne.mockResolvedValue(null);
-    await expect(service.registrarEntrada(product.id, { cantidad: 1, motivo: 'Compra' }, request))
-      .rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.registrarEntrada(product.id, { cantidad: 1, motivo: 'Compra' }, request),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

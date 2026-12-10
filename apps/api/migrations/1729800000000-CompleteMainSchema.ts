@@ -15,10 +15,16 @@ export class CompleteMainSchema1729800000000 implements MigrationInterface {
     await queryRunner.query('ALTER TABLE users ADD COLUMN role_id CHAR(36) NULL');
     await queryRunner.query(`UPDATE users u JOIN roles r ON r.name = u.role SET u.role_id = r.id`);
     await queryRunner.query('ALTER TABLE users MODIFY role_id CHAR(36) NOT NULL');
-    await queryRunner.query(`ALTER TABLE users ADD CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE RESTRICT`);
+    await queryRunner.query(
+      `ALTER TABLE users ADD CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE RESTRICT`,
+    );
 
-    await queryRunner.query("ALTER TABLE products ADD COLUMN category VARCHAR(80) NOT NULL DEFAULT 'general'");
-    await queryRunner.query('ALTER TABLE inventory_movements ADD COLUMN reference VARCHAR(120) NULL');
+    await queryRunner.query(
+      "ALTER TABLE products ADD COLUMN category VARCHAR(80) NOT NULL DEFAULT 'general'",
+    );
+    await queryRunner.query(
+      'ALTER TABLE inventory_movements ADD COLUMN reference VARCHAR(120) NULL',
+    );
 
     await queryRunner.query(`CREATE TABLE promotions (
       id CHAR(36) NOT NULL, name VARCHAR(120) NOT NULL, description VARCHAR(1000) NULL,

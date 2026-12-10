@@ -11,6 +11,8 @@ export class ServiceCatalog1730000000000 implements MigrationInterface {
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query('ALTER TABLE services DROP COLUMN image_alt, DROP COLUMN image_path, DROP COLUMN audience');
+    await queryRunner.query(
+      'ALTER TABLE services DROP COLUMN image_alt, DROP COLUMN image_path, DROP COLUMN audience',
+    );
   }
 }

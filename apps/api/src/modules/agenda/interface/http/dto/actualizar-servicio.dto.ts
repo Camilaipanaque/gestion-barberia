@@ -54,7 +54,10 @@ export class ActualizarServicioDto {
   @IsOptional()
   @IsString()
   @MaxLength(255)
-  @Matches(/^(?:\/services\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|avif)|\/api\/publico\/servicios\/imagenes\/[0-9a-f-]{36}\.(?:jpg|png|webp))$/, { message: 'Sube una fotografía desde el panel o utiliza una ruta local válida.' })
+  @Matches(
+    /^(?:\/services\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|avif)|\/api\/publico\/servicios\/imagenes\/[0-9a-f-]{36}\.(?:jpg|png|webp))$/,
+    { message: 'Sube una fotografía desde el panel o utiliza una ruta local válida.' },
+  )
   imagen?: string | null;
 
   @IsOptional()

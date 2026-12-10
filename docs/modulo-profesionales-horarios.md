@@ -4,12 +4,12 @@ La gestión se integra en `apps/api/src/modules/agenda`, que también mantiene e
 
 ## Requisitos cubiertos
 
-| Código | Comportamiento |
-| ------ | -------------- |
-| RF-016 | `POST /api/profesionales` crea el perfil vinculado a una cuenta activa con rol `barbero`. Una cuenta solo puede tener un perfil. |
-| RF-017 | `PUT /api/profesionales/:id/servicios` reemplaza el conjunto de servicios asignados; solo acepta servicios activos. |
-| RF-018 | `PUT /api/profesionales/:id/horarios` reemplaza los intervalos semanales. Se permiten varios intervalos por día si no se superponen. |
-| RF-019 | `POST /api/profesionales/:id/no-disponibilidades` registra ausencias, pausas o permisos como intervalos de fecha y hora. |
+| Código | Comportamiento                                                                                                                                                                                                          |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RF-016 | `POST /api/profesionales` crea el perfil vinculado a una cuenta activa con rol `barbero`. Una cuenta solo puede tener un perfil.                                                                                        |
+| RF-017 | `PUT /api/profesionales/:id/servicios` reemplaza el conjunto de servicios asignados; solo acepta servicios activos.                                                                                                     |
+| RF-018 | `PUT /api/profesionales/:id/horarios` reemplaza los intervalos semanales. Se permiten varios intervalos por día si no se superponen.                                                                                    |
+| RF-019 | `POST /api/profesionales/:id/no-disponibilidades` registra ausencias, pausas o permisos como intervalos de fecha y hora.                                                                                                |
 | RF-020 | `GET /api/profesionales/:id/disponibilidad?fecha=AAAA-MM-DD` devuelve intervalos de trabajo menos bloqueos y citas no canceladas. Al incluir `servicioId`, calcula turnos consecutivos usando la duración del servicio. |
 
 ## Día de semana y horas

@@ -43,7 +43,8 @@ export class CitasController {
   @Roles(UserRole.CLIENT)
   crearMiCita(@Body() body: CrearCitaClienteDto, @Req() request: AuthenticatedRequest) {
     const clientId = request.identity.user.clientId;
-    if (!clientId) throw new ForbiddenException('La cuenta no tiene un perfil de cliente asociado.');
+    if (!clientId)
+      throw new ForbiddenException('La cuenta no tiene un perfil de cliente asociado.');
     return this.citas.crearParaCliente(clientId, body);
   }
 
@@ -55,7 +56,8 @@ export class CitasController {
     @Req() request: AuthenticatedRequest,
   ) {
     const clientId = request.identity.user.clientId;
-    if (!clientId) throw new ForbiddenException('La cuenta no tiene un perfil de cliente asociado.');
+    if (!clientId)
+      throw new ForbiddenException('La cuenta no tiene un perfil de cliente asociado.');
     return this.citas.cancelarParaCliente(id, clientId, body);
   }
 
@@ -73,10 +75,7 @@ export class CitasController {
 
   @Patch(':id/reprogramar')
   @Roles(UserRole.ADMIN, UserRole.RECEPTION)
-  reprogramar(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: ReprogramarCitaDto,
-  ) {
+  reprogramar(@Param('id', ParseUUIDPipe) id: string, @Body() body: ReprogramarCitaDto) {
     return this.citas.reprogramar(id, body);
   }
 

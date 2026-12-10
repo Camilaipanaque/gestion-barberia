@@ -31,7 +31,9 @@ export class ServiciosController {
 
   @Post('imagen')
   @Roles(UserRole.ADMIN, UserRole.RECEPTION)
-  @UseInterceptors(FileInterceptor('imagen', { limits: { fileSize: SERVICE_PHOTO_LIMIT, files: 1, fields: 0 } }))
+  @UseInterceptors(
+    FileInterceptor('imagen', { limits: { fileSize: SERVICE_PHOTO_LIMIT, files: 1, fields: 0 } }),
+  )
   subirImagen(@UploadedFile() file?: { buffer: Buffer; size: number }) {
     return saveServicePhoto(file);
   }

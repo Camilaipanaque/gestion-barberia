@@ -23,7 +23,11 @@ import { ConfigurarHorariosDto, PrevisualizarHorariosDto } from './dto/configura
 import { CrearNoDisponibilidadDto } from './dto/crear-no-disponibilidad.dto';
 import { CrearProfesionalDto } from './dto/crear-profesional.dto';
 import { ConsultaDisponibilidadDto } from './dto/consulta-disponibilidad.dto';
-import { AplicarExcepcionHorarioDto, ConfirmarRestauracionHorarioDto, ExcepcionHorarioDto } from './dto/excepcion-horario.dto';
+import {
+  AplicarExcepcionHorarioDto,
+  ConfirmarRestauracionHorarioDto,
+  ExcepcionHorarioDto,
+} from './dto/excepcion-horario.dto';
 
 @Controller('profesionales')
 @UseGuards(AuthGuard, RolesGuard)
@@ -38,7 +42,10 @@ export class ProfesionalesController {
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.RECEPTION, UserRole.BARBER)
-  listar(@Query('incluirInactivos') incluirInactivos: string, @Req() request: AuthenticatedRequest) {
+  listar(
+    @Query('incluirInactivos') incluirInactivos: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
     const staff = [UserRole.ADMIN, UserRole.RECEPTION].includes(request.identity.user.role);
     return this.profesionales.listar(staff && incluirInactivos === 'true');
   }
@@ -88,10 +95,7 @@ export class ProfesionalesController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.RECEPTION)
-  actualizar(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: ActualizarProfesionalDto,
-  ) {
+  actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() body: ActualizarProfesionalDto) {
     return this.profesionales.actualizar(id, body);
   }
 
@@ -103,7 +107,10 @@ export class ProfesionalesController {
 
   @Post(':id/horarios/previsualizar')
   @Roles(UserRole.ADMIN, UserRole.RECEPTION)
-  previsualizarHorarios(@Param('id', ParseUUIDPipe) id: string, @Body() body: PrevisualizarHorariosDto) {
+  previsualizarHorarios(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: PrevisualizarHorariosDto,
+  ) {
     return this.profesionales.previsualizarHorarios(id, body);
   }
 
@@ -121,7 +128,10 @@ export class ProfesionalesController {
 
   @Post(':id/excepciones-horario/previsualizar')
   @Roles(UserRole.ADMIN)
-  previsualizarExcepcionHorario(@Param('id', ParseUUIDPipe) id: string, @Body() body: ExcepcionHorarioDto) {
+  previsualizarExcepcionHorario(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ExcepcionHorarioDto,
+  ) {
     return this.profesionales.previsualizarExcepcionHorario(id, body);
   }
 

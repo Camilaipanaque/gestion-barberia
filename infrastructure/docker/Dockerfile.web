@@ -1,12 +1,12 @@
 # Build
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 RUN corepack enable
 COPY pnpm-lock.yaml* pnpm-workspace.yaml package.json ./
 COPY apps/web/package.json apps/web/package.json
 RUN pnpm install --filter @barbers/web... --frozen-lockfile
 
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules

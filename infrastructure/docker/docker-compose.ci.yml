@@ -1,0 +1,15 @@
+services:
+  mysql:
+    volumes:
+      - mysql-ci-data:/var/lib/mysql
+
+  api:
+    environment:
+      NODE_ENV: test
+      JWT_SECRET: ci-only-secret-with-at-least-32-characters
+      JWT_EXPIRES_IN: 1h
+      SEED_DEMO_USERS: 'true'
+      SEED_DEMO_CLIENTS: 'true'
+
+volumes:
+  mysql-ci-data:

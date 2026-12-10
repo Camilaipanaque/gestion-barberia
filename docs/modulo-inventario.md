@@ -4,13 +4,13 @@ El módulo vive en `apps/api/src/modules/inventario`. Cada producto conserva SKU
 
 ## Requisitos cubiertos
 
-| Código | Comportamiento |
-| ------ | -------------- |
-| RF-029 | `POST /api/inventario/productos` registra un producto de belleza con SKU, nombre, precio y umbral opcional. Empieza con stock cero. |
-| RF-030 | `PATCH /api/inventario/productos/:id` actualiza SKU, descripción, precio y umbral; también permite desactivar el producto. |
-| RF-031 | `POST /api/inventario/productos/:id/entradas` registra una cantidad positiva y aumenta el stock. |
-| RF-032 | `POST /api/inventario/productos/:id/salidas` exige motivo, rechaza cantidades mayores al stock y disminuye existencias de forma transaccional. |
-| RF-033 | `GET /api/inventario/productos` consulta productos y su stock; admite búsqueda, paginación e incluir productos inactivos para administración. |
+| Código | Comportamiento                                                                                                                                       |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RF-029 | `POST /api/inventario/productos` registra un producto de belleza con SKU, nombre, precio y umbral opcional. Empieza con stock cero.                  |
+| RF-030 | `PATCH /api/inventario/productos/:id` actualiza SKU, descripción, precio y umbral; también permite desactivar el producto.                           |
+| RF-031 | `POST /api/inventario/productos/:id/entradas` registra una cantidad positiva y aumenta el stock.                                                     |
+| RF-032 | `POST /api/inventario/productos/:id/salidas` exige motivo, rechaza cantidades mayores al stock y disminuye existencias de forma transaccional.       |
+| RF-033 | `GET /api/inventario/productos` consulta productos y su stock; admite búsqueda, paginación e incluir productos inactivos para administración.        |
 | RF-034 | `GET /api/inventario/productos/stock-bajo` y el filtro `bajoStock=true` identifican productos activos con stock menor o igual al mínimo configurado. |
 
 Administración y recepción gestionan productos y movimientos. Los barberos autenticados pueden consultar productos activos. El registro inicial no permite asignar stock directamente; se usa una entrada para conservar el historial.

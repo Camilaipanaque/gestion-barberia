@@ -30,14 +30,22 @@ describe('RolesGuard academic role boundaries', () => {
   it('allows administrator and supervisor roles on business management routes only', () => {
     expect(guard.canActivate(context(routes.manageBusiness, UserRole.ADMIN))).toBe(true);
     expect(guard.canActivate(context(routes.manageBusiness, UserRole.RECEPTION))).toBe(true);
-    expect(() => guard.canActivate(context(routes.manageBusiness, UserRole.BARBER))).toThrow(ForbiddenException);
-    expect(() => guard.canActivate(context(routes.manageBusiness, UserRole.CLIENT))).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(context(routes.manageBusiness, UserRole.BARBER))).toThrow(
+      ForbiddenException,
+    );
+    expect(() => guard.canActivate(context(routes.manageBusiness, UserRole.CLIENT))).toThrow(
+      ForbiddenException,
+    );
   });
 
   it('keeps operator and customer areas scoped to their matching roles', () => {
     expect(guard.canActivate(context(routes.accessOperatorWorkspace, UserRole.BARBER))).toBe(true);
-    expect(() => guard.canActivate(context(routes.accessOperatorWorkspace, UserRole.CLIENT))).toThrow(ForbiddenException);
+    expect(() =>
+      guard.canActivate(context(routes.accessOperatorWorkspace, UserRole.CLIENT)),
+    ).toThrow(ForbiddenException);
     expect(guard.canActivate(context(routes.accessOwnCustomerArea, UserRole.CLIENT))).toBe(true);
-    expect(() => guard.canActivate(context(routes.accessOwnCustomerArea, UserRole.BARBER))).toThrow(ForbiddenException);
+    expect(() => guard.canActivate(context(routes.accessOwnCustomerArea, UserRole.BARBER))).toThrow(
+      ForbiddenException,
+    );
   });
 });

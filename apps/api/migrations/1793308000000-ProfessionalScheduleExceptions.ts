@@ -25,7 +25,9 @@ export class ProfessionalScheduleExceptions1793308000000 implements MigrationInt
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    const [{ count }] = await queryRunner.query('SELECT COUNT(*) AS count FROM professional_schedule_exceptions');
+    const [{ count }] = await queryRunner.query(
+      'SELECT COUNT(*) AS count FROM professional_schedule_exceptions',
+    );
     if (Number(count) > 0) {
       throw new Error('Rollback refused: active or historical schedule exceptions would be lost.');
     }

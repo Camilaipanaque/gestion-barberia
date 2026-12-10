@@ -10,7 +10,11 @@ export function getWhatsAppUrl(rawPhone: string | undefined): string | null {
   return `https://wa.me/${phone}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
 }
 
-export function WhatsAppButton({ phone = import.meta.env.VITE_WHATSAPP_PHONE }: { phone?: string }) {
+export function WhatsAppButton({
+  phone = import.meta.env.VITE_WHATSAPP_PHONE,
+}: {
+  phone?: string;
+}) {
   const dockRef = useRef<HTMLDivElement>(null);
   const url = getWhatsAppUrl(phone);
 
@@ -23,15 +27,23 @@ export function WhatsAppButton({ phone = import.meta.env.VITE_WHATSAPP_PHONE }: 
     const position = () => {
       const box = dock.getBoundingClientRect();
       const base = parseFloat(getComputedStyle(dock).bottom) - lift;
-      const controls = Array.from(document.querySelectorAll<HTMLElement>('a,button,input,select,textarea,[role="button"]'))
-        .filter(element => !dock.contains(element) && element.getClientRects().length > 0)
-        .map(element => element.getBoundingClientRect())
-        .filter(rect => rect.width > 0 && rect.height > 0 && rect.left < box.right + 8 && rect.right > box.left - 8);
+      const controls = Array.from(
+        document.querySelectorAll<HTMLElement>('a,button,input,select,textarea,[role="button"]'),
+      )
+        .filter((element) => !dock.contains(element) && element.getClientRects().length > 0)
+        .map((element) => element.getBoundingClientRect())
+        .filter(
+          (rect) =>
+            rect.width > 0 &&
+            rect.height > 0 &&
+            rect.left < box.right + 8 &&
+            rect.right > box.left - 8,
+        );
       let nextLift = 0;
       for (let attempt = 0; attempt < 12; attempt++) {
         const bottom = window.innerHeight - base - nextLift;
         const top = bottom - box.height;
-        const collision = controls.find(rect => rect.top < bottom + 8 && rect.bottom > top - 8);
+        const collision = controls.find((rect) => rect.top < bottom + 8 && rect.bottom > top - 8);
         if (!collision || top < 20) break;
         nextLift = window.innerHeight - base - collision.top + 12;
       }
@@ -45,7 +57,10 @@ export function WhatsAppButton({ phone = import.meta.env.VITE_WHATSAPP_PHONE }: 
       frame = requestAnimationFrame(position);
     };
     const observer = new MutationObserver(schedule);
-    observer.observe(document.getElementById('root') ?? document.body, { childList: true, subtree: true });
+    observer.observe(document.getElementById('root') ?? document.body, {
+      childList: true,
+      subtree: true,
+    });
     window.addEventListener('scroll', schedule, true);
     window.addEventListener('resize', schedule);
     window.addEventListener('load', schedule, true);
@@ -60,8 +75,30 @@ export function WhatsAppButton({ phone = import.meta.env.VITE_WHATSAPP_PHONE }: 
   }, []);
 
   const icon = <img src="/whatsapp-glyph.svg" alt="" width="32" height="32" />;
-  return <div ref={dockRef} className="whatsapp-dock">
-    {url ? <a className="whatsapp-button" href={url} target="_blank" rel="noopener noreferrer" aria-label="Contactar a Barbers Shop Camila por WhatsApp (abre otra pestaña)" title="Escríbenos por WhatsApp">{icon}</a>
-      : <button className="whatsapp-button" type="button" disabled aria-label="WhatsApp: contacto aún no disponible" title="El contacto por WhatsApp estará disponible próximamente">{icon}</button>}
-  </div>;
+  return (
+    <div ref={dockRef} className="whatsapp-dock">
+      {url ? (
+        <a
+          className="whatsapp-button"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Contactar a Barbers Shop Camila por WhatsApp (abre otra pestaña)"
+          title="Escríbenos por WhatsApp"
+        >
+          {icon}
+        </a>
+      ) : (
+        <button
+          className="whatsapp-button"
+          type="button"
+          disabled
+          aria-label="WhatsApp: contacto aún no disponible"
+          title="El contacto por WhatsApp estará disponible próximamente"
+        >
+          {icon}
+        </button>
+      )}
+    </div>
+  );
 }

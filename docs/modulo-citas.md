@@ -4,27 +4,27 @@ Las citas pertenecen a `apps/api/src/modules/agenda`. El servicio conserva snaps
 
 ## Requisitos cubiertos
 
-| Código | Comportamiento |
-| ------ | -------------- |
+| Código | Comportamiento                                                                                                                                            |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | RF-021 | `GET /api/profesionales/:id/disponibilidad?fecha=AAAA-MM-DD&servicioId=<uuid>` consulta turnos para el servicio, restando bloqueos y citas no canceladas. |
-| RF-022 | `POST /api/citas` crea una cita pendiente para un cliente, profesional y servicio activos y asignados. Admin y recepción. |
-| RF-023 | La creación y reprogramación bloquean la fila del profesional dentro de una transacción y rechazan intervalos que se solapan. |
-| RF-024 | `PATCH /api/citas/:id/reprogramar` cambia fecha/hora si la cita está pendiente o confirmada y el nuevo intervalo está libre. |
-| RF-025 | `PATCH /api/citas/:id/cancelar` cancela una cita pendiente o confirmada y admite motivo. Las citas canceladas liberan disponibilidad. |
-| RF-026 | `PATCH /api/citas/:id/confirmar` cambia una cita pendiente a confirmada. |
-| RF-027 | `PATCH /api/citas/:id/finalizar` marca una cita confirmada como finalizada. Un barbero solo puede finalizar citas propias. |
-| RF-028 | `GET /api/citas` filtra por fecha, cliente, profesional y estado; `GET /api/citas/:id` consulta detalle. Ambos admiten paginación. |
+| RF-022 | `POST /api/citas` crea una cita pendiente para un cliente, profesional y servicio activos y asignados. Admin y recepción.                                 |
+| RF-023 | La creación y reprogramación bloquean la fila del profesional dentro de una transacción y rechazan intervalos que se solapan.                             |
+| RF-024 | `PATCH /api/citas/:id/reprogramar` cambia fecha/hora si la cita está pendiente o confirmada y el nuevo intervalo está libre.                              |
+| RF-025 | `PATCH /api/citas/:id/cancelar` cancela una cita pendiente o confirmada y admite motivo. Las citas canceladas liberan disponibilidad.                     |
+| RF-026 | `PATCH /api/citas/:id/confirmar` cambia una cita pendiente a confirmada.                                                                                  |
+| RF-027 | `PATCH /api/citas/:id/finalizar` marca una cita confirmada como finalizada. Un barbero solo puede finalizar citas propias.                                |
+| RF-028 | `GET /api/citas` filtra por fecha, cliente, profesional y estado; `GET /api/citas/:id` consulta detalle. Ambos admiten paginación.                        |
 
 La agenda administrativa consulta las solicitudes actuales con `GET /api/citas?estado=pendiente&soloFuturas=true`. El servidor incluye solo citas cuyo inicio aún no ha pasado y las ordena de la más próxima a la más lejana. La consulta normal del historial omite `soloFuturas`, por lo que las citas vencidas se conservan con su estado original.
 
 ## Estados y permisos
 
-| Estado | Transiciones admitidas |
-| ------ | ---------------------- |
-| `pendiente` | `confirmada` o `cancelada` |
+| Estado       | Transiciones admitidas                     |
+| ------------ | ------------------------------------------ |
+| `pendiente`  | `confirmada` o `cancelada`                 |
 | `confirmada` | `finalizada`, `cancelada` o reprogramación |
-| `cancelada` | Terminal; libera el intervalo |
-| `finalizada` | Terminal |
+| `cancelada`  | Terminal; libera el intervalo              |
+| `finalizada` | Terminal                                   |
 
 Administración y recepción pueden crear, listar, consultar, reprogramar, confirmar y cancelar citas. Los barberos pueden consultar su propia agenda y finalizar únicamente las citas asignadas a su perfil. La creación pública de clientes aún no forma parte de estos requisitos; la API actual exige autenticación de staff.
 

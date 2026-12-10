@@ -13,7 +13,8 @@ export class AuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const authorization = request.headers.authorization;
-    if (!authorization?.startsWith('Bearer ')) throw new UnauthorizedException('Se requiere autenticación.');
+    if (!authorization?.startsWith('Bearer '))
+      throw new UnauthorizedException('Se requiere autenticación.');
     request.identity = await this.identidad.authenticate(authorization.slice(7));
     return true;
   }

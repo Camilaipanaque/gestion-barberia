@@ -23,13 +23,11 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Unit + coverage threshold
@@ -39,13 +37,11 @@ jobs:
     needs: unit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: MySQL integration with Testcontainers
@@ -54,50 +50,24 @@ jobs:
   system:
     needs: integration
     runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: barbers_camila
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Migrate ephemeral database
-        run: pnpm --filter @barbers/api migration:run
-        env:
-          DB_HOST: 127.0.0.1
-          DB_PORT: 3306
-          DB_USER: root
-          DB_PASSWORD: root
-          DB_NAME: barbers_camila
-      - name: System/API E2E
+      - name: System/API E2E with disposable MySQL 8.4
         run: pnpm --filter @barbers/api test:system
         env:
           NODE_ENV: test
           API_PREFIX: api
-          DB_HOST: 127.0.0.1
-          DB_PORT: 3306
-          DB_USER: root
-          DB_PASSWORD: root
-          DB_NAME: barbers_camila
           JWT_SECRET: ci-only-secret-with-at-least-32-characters
           JWT_EXPIRES_IN: 1h
           SEED_DEMO_USERS: 'true'
+          IDENTIDAD_TEST_DB_NAME: barbers_camila_booking_flow_20261029_test
+          BOOKING_FLOW_TEST_DB: 'true'
 
   uat:
     needs: system
@@ -105,7 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: identity-uat
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Require linked Product Owner evidence
         env:
           UAT_EVIDENCE: ${{ inputs.uat_evidence }}

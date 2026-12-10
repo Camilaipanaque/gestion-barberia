@@ -18,8 +18,38 @@ import './dark-theme.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {window.location.pathname.startsWith('/tienda') ? <CustomerStorePage /> : ['/catalogo-cortes', '/cortes'].includes(window.location.pathname) ? <HaircutCatalogPage /> : window.location.pathname === '/' || window.location.pathname.startsWith('/reservar') ? <CustomerLanding /> : window.location.pathname.startsWith('/admin') ? <InventoryApp /> : window.location.pathname.startsWith('/reportes') ? <ReportsApp /> : window.location.pathname.startsWith('/ventas') ? <SalesApp /> : window.location.pathname.startsWith('/opiniones') ? <FeedbackAdminApp /> : ['agenda', 'clientes', 'servicios', 'profesionales', 'fidelizacion', 'usuarios', 'perfil'].some((path) => window.location.pathname.startsWith(`/${path}`)) ? <ModulesApp /> : <CustomerLanding />}
+    {window.location.pathname.startsWith('/tienda') ? (
+      <CustomerStorePage />
+    ) : ['/catalogo-cortes', '/cortes'].includes(window.location.pathname) ? (
+      <HaircutCatalogPage />
+    ) : window.location.pathname === '/' || window.location.pathname.startsWith('/reservar') ? (
+      <CustomerLanding />
+    ) : window.location.pathname.startsWith('/admin') ? (
+      <InventoryApp />
+    ) : window.location.pathname.startsWith('/reportes') ? (
+      <ReportsApp />
+    ) : window.location.pathname.startsWith('/ventas') ? (
+      <SalesApp />
+    ) : window.location.pathname.startsWith('/opiniones') ? (
+      <FeedbackAdminApp />
+    ) : [
+        'agenda',
+        'clientes',
+        'servicios',
+        'profesionales',
+        'fidelizacion',
+        'usuarios',
+        'perfil',
+      ].some((path) => window.location.pathname.startsWith(`/${path}`)) ? (
+      <ModulesApp />
+    ) : (
+      <CustomerLanding />
+    )}
     <WhatsAppButton />
-    {['/', '/reservar', '/tienda', '/catalogo-cortes', '/cortes'].some(path => window.location.pathname === path || (path !== '/' && window.location.pathname.startsWith(path))) && <AssistantChat />}
+    {['/', '/reservar', '/tienda', '/catalogo-cortes', '/cortes'].some(
+      (path) =>
+        window.location.pathname === path ||
+        (path !== '/' && window.location.pathname.startsWith(path)),
+    ) && <AssistantChat />}
   </React.StrictMode>,
 );

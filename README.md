@@ -5,14 +5,14 @@ los tests end-to-end (Playwright), la infraestructura (Docker/CI) y la documenta
 
 ## Stack
 
-| Capa        | Tecnología                          |
-| ----------- | ----------------------------------- |
-| Monorepo    | Turborepo + pnpm workspaces         |
-| Backend     | NestJS + TypeORM + MySQL            |
-| Frontend    | React + Vite + TypeScript           |
-| E2E         | Playwright                          |
-| CI/CD       | GitHub Actions                      |
-| Containers  | Docker + Docker Compose             |
+| Capa       | Tecnología                  |
+| ---------- | --------------------------- |
+| Monorepo   | Turborepo + pnpm workspaces |
+| Backend    | NestJS + TypeORM + MySQL    |
+| Frontend   | React + Vite + TypeScript   |
+| E2E        | Playwright                  |
+| CI/CD      | GitHub Actions              |
+| Containers | Docker + Docker Compose     |
 
 ## Estructura
 

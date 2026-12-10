@@ -15,7 +15,8 @@ export class PasswordService {
 
   async verify(password: string, encoded: string): Promise<boolean> {
     const [algorithm, salt, expectedHex] = encoded.split('$');
-    if (algorithm !== 'scrypt' || !salt || !expectedHex || !/^[0-9a-f]+$/i.test(expectedHex)) return false;
+    if (algorithm !== 'scrypt' || !salt || !expectedHex || !/^[0-9a-f]+$/i.test(expectedHex))
+      return false;
     const expected = Buffer.from(expectedHex, 'hex');
     if (expected.length !== KEY_LENGTH) return false;
     const actual = (await scrypt(password, salt, KEY_LENGTH)) as Buffer;

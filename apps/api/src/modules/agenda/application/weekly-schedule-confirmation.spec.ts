@@ -7,7 +7,10 @@ import { ServicioEntity } from '../infrastructure/persistence/servicio.entity';
 import { ExcepcionHorarioProfesionalEntity } from '../infrastructure/persistence/excepcion-horario-profesional.entity';
 import { HorarioProfesionalEntity } from '../infrastructure/persistence/horario-profesional.entity';
 import { ProfesionalEntity } from '../infrastructure/persistence/profesional.entity';
-import { ConfigurarHorariosDto, PrevisualizarHorariosDto } from '../interface/http/dto/configurar-horarios.dto';
+import {
+  ConfigurarHorariosDto,
+  PrevisualizarHorariosDto,
+} from '../interface/http/dto/configurar-horarios.dto';
 import { limaDateTime } from './business-time';
 import { ProfesionalesService } from './profesionales.service';
 
@@ -91,24 +94,30 @@ describe('[Component:Professionals][Core][Fast] Weekly schedule safety preview',
 
     const preview = await service.previsualizarHorarios('professional-1', proposedMorning);
 
-    expect(preview.citasAfectadas.map((item) => item.id)).toEqual(['pending-outside', 'confirmed-outside']);
-    expect(appointmentBuilder.andWhere).toHaveBeenCalledWith(
-      'cita.status IN (:...estados)',
-      { estados: [EstadoCita.PENDING, EstadoCita.CONFIRMED] },
-    );
+    expect(preview.citasAfectadas.map((item) => item.id)).toEqual([
+      'pending-outside',
+      'confirmed-outside',
+    ]);
+    expect(appointmentBuilder.andWhere).toHaveBeenCalledWith('cita.status IN (:...estados)', {
+      estados: [EstadoCita.PENDING, EstadoCita.CONFIRMED],
+    });
     expect(hoursRepo.delete).not.toHaveBeenCalled();
     expect(appointmentsRepo.save).not.toHaveBeenCalled();
   });
 
   it('uses active date exceptions instead of the proposed weekly base hours', async () => {
     appointments.push(appointment('appointment-in-exception', '10:00', EstadoCita.CONFIRMED));
-    exceptionsRepo.find.mockResolvedValue([{
-      id: 'active-exception',
-      desde: appointmentDate,
-      hasta: appointmentDate,
-      activo: true,
-      horarios: [{ diaSemana: weeklyDay, cerrado: false, turnos: [{ inicio: '09:00', fin: '12:00' }] }],
-    } as ExcepcionHorarioProfesionalEntity]);
+    exceptionsRepo.find.mockResolvedValue([
+      {
+        id: 'active-exception',
+        desde: appointmentDate,
+        hasta: appointmentDate,
+        activo: true,
+        horarios: [
+          { diaSemana: weeklyDay, cerrado: false, turnos: [{ inicio: '09:00', fin: '12:00' }] },
+        ],
+      } as ExcepcionHorarioProfesionalEntity,
+    ]);
 
     const preview = await service.previsualizarHorarios('professional-1', { horarios: [] });
 
@@ -121,10 +130,12 @@ describe('[Component:Professionals][Core][Fast] Weekly schedule safety preview',
     const preview = await service.previsualizarHorarios('professional-1', proposedMorning);
     appointments.push(appointment('new-confirmed-appointment', '13:00', EstadoCita.CONFIRMED));
 
-    await expect(service.configurarHorarios('professional-1', {
-      ...proposedMorning,
-      tokenConfirmacion: preview.tokenConfirmacion,
-    } as ConfigurarHorariosDto)).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.configurarHorarios('professional-1', {
+        ...proposedMorning,
+        tokenConfirmacion: preview.tokenConfirmacion,
+      } as ConfigurarHorariosDto),
+    ).rejects.toBeInstanceOf(ConflictException);
 
     expect(appointmentBuilder.setLock).toHaveBeenCalledWith('pessimistic_write');
     expect(hoursRepo.delete).not.toHaveBeenCalled();
@@ -138,16 +149,20 @@ describe('[Component:Professionals][Core][Fast] Weekly schedule safety preview',
       desde: appointmentDate,
       hasta: appointmentDate,
       activo: true,
-      horarios: [{ diaSemana: weeklyDay, cerrado: false, turnos: [{ inicio: '09:00', fin: '12:00' }] }],
+      horarios: [
+        { diaSemana: weeklyDay, cerrado: false, turnos: [{ inicio: '09:00', fin: '12:00' }] },
+      ],
     } as ExcepcionHorarioProfesionalEntity;
     exceptionsRepo.find.mockResolvedValue([exception]);
     const preview = await service.previsualizarHorarios('professional-1', proposedMorning);
     exception.horarios = [{ diaSemana: weeklyDay, cerrado: true, turnos: [] }];
 
-    await expect(service.configurarHorarios('professional-1', {
-      ...proposedMorning,
-      tokenConfirmacion: preview.tokenConfirmacion,
-    } as ConfigurarHorariosDto)).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.configurarHorarios('professional-1', {
+        ...proposedMorning,
+        tokenConfirmacion: preview.tokenConfirmacion,
+      } as ConfigurarHorariosDto),
+    ).rejects.toBeInstanceOf(ConflictException);
 
     expect(hoursRepo.delete).not.toHaveBeenCalled();
     expect(appointmentsRepo.save).not.toHaveBeenCalled();
@@ -159,10 +174,12 @@ describe('[Component:Professionals][Core][Fast] Weekly schedule safety preview',
     const preview = await service.previsualizarHorarios('professional-1', proposedMorning);
     existingHours[0]!.fin = '16:00';
 
-    await expect(service.configurarHorarios('professional-1', {
-      ...proposedMorning,
-      tokenConfirmacion: preview.tokenConfirmacion,
-    } as ConfigurarHorariosDto)).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.configurarHorarios('professional-1', {
+        ...proposedMorning,
+        tokenConfirmacion: preview.tokenConfirmacion,
+      } as ConfigurarHorariosDto),
+    ).rejects.toBeInstanceOf(ConflictException);
 
     expect(hoursRepo.delete).not.toHaveBeenCalled();
     expect(appointmentsRepo.save).not.toHaveBeenCalled();
@@ -187,11 +204,15 @@ describe('[Component:Professionals][Core][Fast] Weekly schedule safety preview',
   it('keeps Tuesday closed when previewing or saving weekly hours', async () => {
     const tuesday = { horarios: [{ diaSemana: 2, inicio: '09:00', fin: '13:00' }] };
 
-    await expect(service.previsualizarHorarios('professional-1', tuesday)).rejects.toThrow('Los martes permanecen cerrados');
-    await expect(service.configurarHorarios('professional-1', {
-      ...tuesday,
-      tokenConfirmacion: '0'.repeat(64),
-    } as ConfigurarHorariosDto)).rejects.toThrow('Los martes permanecen cerrados');
+    await expect(service.previsualizarHorarios('professional-1', tuesday)).rejects.toThrow(
+      'Los martes permanecen cerrados',
+    );
+    await expect(
+      service.configurarHorarios('professional-1', {
+        ...tuesday,
+        tokenConfirmacion: '0'.repeat(64),
+      } as ConfigurarHorariosDto),
+    ).rejects.toThrow('Los martes permanecen cerrados');
     expect(hoursRepo.delete).not.toHaveBeenCalled();
   });
 });

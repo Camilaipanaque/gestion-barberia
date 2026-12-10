@@ -12,9 +12,9 @@ export class ManualSalePaymentConfirmation1793309000000 implements MigrationInte
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    const rows = await queryRunner.query(
+    const rows = (await queryRunner.query(
       'SELECT COUNT(*) AS total FROM sales WHERE paid_at IS NOT NULL OR paid_by_user_id IS NOT NULL',
-    ) as Array<{ total: number | string }>;
+    )) as Array<{ total: number | string }>;
     if (Number(rows[0]?.total ?? 0) > 0) {
       throw new Error('No se puede revertir: existen ventas con confirmación de pago registrada.');
     }

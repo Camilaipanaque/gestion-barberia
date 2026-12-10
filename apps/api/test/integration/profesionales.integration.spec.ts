@@ -43,11 +43,20 @@ describe('[Component:Profesionales][Core][Slow] Profesionales + MySQL (integrati
     const externalHost = process.env.IDENTIDAD_TEST_DB_HOST;
     const database = process.env.IDENTIDAD_TEST_DB_NAME ?? 'profesionales_test';
     if (externalHost && !database.toLowerCase().endsWith('_test')) {
-      throw new Error('IDENTIDAD_TEST_DB_NAME debe ser una base exclusiva cuyo nombre termine en _test.');
+      throw new Error(
+        'IDENTIDAD_TEST_DB_NAME debe ser una base exclusiva cuyo nombre termine en _test.',
+      );
     }
-    if (externalHost && (!process.env.IDENTIDAD_TEST_DB_PORT || !process.env.IDENTIDAD_TEST_DB_USER ||
-      process.env.IDENTIDAD_TEST_DB_PASSWORD === undefined || !process.env.IDENTIDAD_TEST_DB_NAME)) {
-      throw new Error('El modo MySQL externo requiere host, port, user, password y una base _test.');
+    if (
+      externalHost &&
+      (!process.env.IDENTIDAD_TEST_DB_PORT ||
+        !process.env.IDENTIDAD_TEST_DB_USER ||
+        process.env.IDENTIDAD_TEST_DB_PASSWORD === undefined ||
+        !process.env.IDENTIDAD_TEST_DB_NAME)
+    ) {
+      throw new Error(
+        'El modo MySQL externo requiere host, port, user, password y una base _test.',
+      );
     }
     if (!externalHost) {
       container = await new MySqlContainer('mysql:8.4')
@@ -62,16 +71,36 @@ describe('[Component:Profesionales][Core][Slow] Profesionales + MySQL (integrati
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
-          load: [() => ({ NODE_ENV: 'test', JWT_SECRET: 'agenda-integration-secret-at-least-32-characters', JWT_EXPIRES_IN: '1h', SEED_DEMO_USERS: 'false', SEED_DEMO_SERVICES: 'false' })],
+          load: [
+            () => ({
+              NODE_ENV: 'test',
+              JWT_SECRET: 'agenda-integration-secret-at-least-32-characters',
+              JWT_EXPIRES_IN: '1h',
+              SEED_DEMO_USERS: 'false',
+              SEED_DEMO_SERVICES: 'false',
+            }),
+          ],
         }),
         TypeOrmModule.forRoot({
           type: 'mysql',
           host: externalHost ?? container!.getHost(),
           port: externalHost ? Number(process.env.IDENTIDAD_TEST_DB_PORT) : container!.getPort(),
           username: externalHost ? process.env.IDENTIDAD_TEST_DB_USER! : container!.getUsername(),
-          password: externalHost ? process.env.IDENTIDAD_TEST_DB_PASSWORD! : container!.getUserPassword(),
+          password: externalHost
+            ? process.env.IDENTIDAD_TEST_DB_PASSWORD!
+            : container!.getUserPassword(),
           database,
-          entities: [UserEntity, SessionEntity, ClienteEntity, ServicioEntity, ProfesionalEntity, HorarioProfesionalEntity, ExcepcionHorarioProfesionalEntity, BloqueoProfesionalEntity, CitaEntity],
+          entities: [
+            UserEntity,
+            SessionEntity,
+            ClienteEntity,
+            ServicioEntity,
+            ProfesionalEntity,
+            HorarioProfesionalEntity,
+            ExcepcionHorarioProfesionalEntity,
+            BloqueoProfesionalEntity,
+            CitaEntity,
+          ],
           synchronize: true,
           dropSchema: true,
         }),
@@ -89,7 +118,8 @@ describe('[Component:Profesionales][Core][Slow] Profesionales + MySQL (integrati
   }, 120_000);
 
   afterAll(async () => {
-    if (process.env.IDENTIDAD_TEST_DB_HOST && moduleRef) await moduleRef.get(DataSource).dropDatabase();
+    if (process.env.IDENTIDAD_TEST_DB_HOST && moduleRef)
+      await moduleRef.get(DataSource).dropDatabase();
     await moduleRef?.close();
     await container?.stop();
   });
@@ -105,12 +135,19 @@ describe('[Component:Profesionales][Core][Slow] Profesionales + MySQL (integrati
     });
     servicioId = service.id;
 
-    const profesional = await profesionales.crear({ nombre: `Profesional Integración ${runId}`, especialidad: 'Degradados' });
+    const profesional = await profesionales.crear({
+      nombre: `Profesional Integración ${runId}`,
+      especialidad: 'Degradados',
+    });
     profesionalId = profesional.id;
     expect(profesional).toMatchObject({ activo: true, especialidad: 'Degradados' });
-    await expect(profesionales.crear({ nombre: `Profesional Integración ${runId}` })).rejects.toThrow('Ya existe un profesional con ese nombre.');
+    await expect(
+      profesionales.crear({ nombre: `Profesional Integración ${runId}` }),
+    ).rejects.toThrow('Ya existe un profesional con ese nombre.');
 
-    const asignado = await profesionales.asignarServicios(profesionalId, { servicioIds: [servicioId] });
+    const asignado = await profesionales.asignarServicios(profesionalId, {
+      servicioIds: [servicioId],
+    });
     expect(asignado.servicios.map((item) => item.id)).toContain(servicioId);
 
     const preview = await profesionales.previsualizarHorarios(profesionalId, {
@@ -120,12 +157,14 @@ describe('[Component:Profesionales][Core][Slow] Profesionales + MySQL (integrati
       horarios: [{ diaSemana: 1, inicio: '09:00', fin: '12:00' }],
       tokenConfirmacion: preview.tokenConfirmacion,
     });
-    await expect(profesionales.previsualizarHorarios(profesionalId, {
-      horarios: [
-        { diaSemana: 1, inicio: '09:00', fin: '11:00' },
-        { diaSemana: 1, inicio: '10:30', fin: '12:00' },
-      ],
-    })).rejects.toThrow('Los horarios de un mismo día no pueden superponerse.');
+    await expect(
+      profesionales.previsualizarHorarios(profesionalId, {
+        horarios: [
+          { diaSemana: 1, inicio: '09:00', fin: '11:00' },
+          { diaSemana: 1, inicio: '10:30', fin: '12:00' },
+        ],
+      }),
+    ).rejects.toThrow('Los horarios de un mismo día no pueden superponerse.');
 
     await profesionales.registrarNoDisponibilidad(profesionalId, {
       inicio: `${fecha}T10:00:00-05:00`,
@@ -147,10 +186,13 @@ describe('[Component:Profesionales][Core][Slow] Profesionales + MySQL (integrati
       ],
     });
 
-    const persisted = await moduleRef.get(DataSource).getRepository(ProfesionalEntity).findOne({
-      where: { id: profesionalId },
-      relations: { servicios: true },
-    });
+    const persisted = await moduleRef
+      .get(DataSource)
+      .getRepository(ProfesionalEntity)
+      .findOne({
+        where: { id: profesionalId },
+        relations: { servicios: true },
+      });
     expect(persisted?.servicios.map((item) => item.id)).toContain(servicioId);
 
     const cliente = await clientes.crear({ nombres: 'Ana', apellidos: `Cita ${runId}` });
@@ -168,16 +210,21 @@ describe('[Component:Profesionales][Core][Slow] Profesionales + MySQL (integrati
       nombreServicio: `Corte Integration ${runId}`,
     });
 
-    await expect(citas.crear({
-      clienteId: cliente.id,
-      profesionalId,
-      servicioId,
-      fechaHora: `${fecha}T09:00:00-05:00`,
-    })).rejects.toThrow('Ya existe una cita que se superpone con ese horario.');
+    await expect(
+      citas.crear({
+        clienteId: cliente.id,
+        profesionalId,
+        servicioId,
+        fechaHora: `${fecha}T09:00:00-05:00`,
+      }),
+    ).rejects.toThrow('Ya existe una cita que se superpone con ese horario.');
 
     await citas.reprogramar(cita.id, { fechaHora: `${fecha}T11:30:00-05:00` });
     await citas.confirmar(cita.id);
-    const identity = { user: { id: 'integration-admin', role: UserRole.ADMIN }, sessionId: 'integration' } as never;
+    const identity = {
+      user: { id: 'integration-admin', role: UserRole.ADMIN },
+      sessionId: 'integration',
+    } as never;
     const finalizada = await citas.finalizar(cita.id, identity);
     expect(finalizada.estado).toBe(EstadoCita.COMPLETED);
 

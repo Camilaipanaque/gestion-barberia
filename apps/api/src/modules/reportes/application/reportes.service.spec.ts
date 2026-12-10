@@ -15,9 +15,12 @@ describe('[Component:Reportes][Minor][Fast] ReportesService', () => {
     dataSource.query
       .mockResolvedValueOnce([{ estado: 'finalizada', cantidad: 8 }])
       .mockResolvedValueOnce([{ fecha: '2026-10-10', cantidad: 4 }]);
-    await expect(service.citas({ desde: '2026-10-01', hasta: '2026-10-31' })).resolves.toMatchObject({
+    await expect(
+      service.citas({ desde: '2026-10-01', hasta: '2026-10-31' }),
+    ).resolves.toMatchObject({
       periodo: { desde: '2026-10-01', hasta: '2026-10-31' },
-      porEstado: [{ estado: 'finalizada', cantidad: 8 }], porDia: [{ fecha: '2026-10-10', cantidad: 4 }],
+      porEstado: [{ estado: 'finalizada', cantidad: 8 }],
+      porDia: [{ fecha: '2026-10-10', cantidad: 4 }],
     });
   });
 
@@ -26,7 +29,9 @@ describe('[Component:Reportes][Minor][Fast] ReportesService', () => {
       .mockResolvedValueOnce([{ cantidad: 3, total: '225.50' }])
       .mockResolvedValueOnce([{ fecha: '2026-10-10', cantidad: 2, total: '150.00' }])
       .mockResolvedValueOnce([{ metodoPago: 'yape', cantidad: 2, total: '150.00' }]);
-    await expect(service.ventas({ desde: '2026-10-01', hasta: '2026-10-31' })).resolves.toMatchObject({
+    await expect(
+      service.ventas({ desde: '2026-10-01', hasta: '2026-10-31' }),
+    ).resolves.toMatchObject({
       resumen: { cantidad: 3, total: '225.50' },
       porDia: [{ fecha: '2026-10-10', cantidad: 2, total: '150.00' }],
       porMetodoPago: [{ metodoPago: 'yape', cantidad: 2, total: '150.00' }],
@@ -38,11 +43,14 @@ describe('[Component:Reportes][Minor][Fast] ReportesService', () => {
       .mockResolvedValueOnce([{ servicio: 'Corte', cantidad: 6, ingresos: '210.00' }])
       .mockResolvedValueOnce([{ productos: 4, unidades: 20, stockBajo: 1, valorEnStock: '800.00' }])
       .mockResolvedValueOnce([{ id: 'product-1', stock: 1, bajoStock: 1 }]);
-    await expect(service.serviciosRealizados({ desde: '2026-10-01', hasta: '2026-10-31' })).resolves.toMatchObject({
+    await expect(
+      service.serviciosRealizados({ desde: '2026-10-01', hasta: '2026-10-31' }),
+    ).resolves.toMatchObject({
       items: [{ servicio: 'Corte', cantidad: 6 }],
     });
     await expect(service.inventario()).resolves.toMatchObject({
-      resumen: { productos: 4, unidades: 20, stockBajo: 1 }, items: [{ id: 'product-1', bajoStock: 1 }],
+      resumen: { productos: 4, unidades: 20, stockBajo: 1 },
+      items: [{ id: 'product-1', bajoStock: 1 }],
     });
   });
 
@@ -63,7 +71,9 @@ describe('[Component:Reportes][Minor][Fast] ReportesService', () => {
   });
 
   it('rechaza un rango de fechas invertido', async () => {
-    await expect(service.citas({ desde: '2026-10-31', hasta: '2026-10-01' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.citas({ desde: '2026-10-31', hasta: '2026-10-01' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(dataSource.query).not.toHaveBeenCalled();
   });
 });

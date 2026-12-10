@@ -9,19 +9,23 @@ export class VentaDetalleEntity {
   @PrimaryGeneratedColumn('uuid') id!: string;
 
   @ManyToOne(() => VentaEntity, (venta) => venta.detalles, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'sale_id' }) venta!: VentaEntity;
+  @JoinColumn({ name: 'sale_id' })
+  venta!: VentaEntity;
 
   @Column({ name: 'item_type', type: 'enum', enum: TipoItemVenta }) tipo!: TipoItemVenta;
 
   @ManyToOne(() => ProductoEntity, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'product_id' }) producto!: ProductoEntity | null;
+  @JoinColumn({ name: 'product_id' })
+  producto!: ProductoEntity | null;
 
   @ManyToOne(() => ServicioEntity, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'service_id' }) servicio!: ServicioEntity | null;
+  @JoinColumn({ name: 'service_id' })
+  servicio!: ServicioEntity | null;
 
   @Column({ name: 'item_name', length: 120 }) nombreItem!: string;
 
-  @Column({ name: 'item_sku', type: 'varchar', length: 60, nullable: true }) skuItem!: string | null;
+  @Column({ name: 'item_sku', type: 'varchar', length: 60, nullable: true }) skuItem!:
+    string | null;
 
   @Column({ type: 'int', unsigned: true }) cantidad!: number;
 

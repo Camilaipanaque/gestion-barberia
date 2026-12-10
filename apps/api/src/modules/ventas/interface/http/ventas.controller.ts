@@ -1,4 +1,17 @@
-import { BadRequestException, Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards, Patch } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+  Patch,
+} from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import { UserRole } from '../../../identidad/domain/user-role';
 import { AuthGuard, AuthenticatedRequest } from '../../../identidad/interface/http/auth.guard';
@@ -24,8 +37,13 @@ export class VentasController {
 
   @Post('tienda')
   @Roles(UserRole.CLIENT)
-  crearPedidoTienda(@Body() body: CrearPedidoTiendaDto, @Headers('idempotency-key') key:string, @Req() request: AuthenticatedRequest) {
-    if(!key||!isUUID(key))throw new BadRequestException('Envía una clave idempotente UUID para este pedido.');
+  crearPedidoTienda(
+    @Body() body: CrearPedidoTiendaDto,
+    @Headers('idempotency-key') key: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    if (!key || !isUUID(key))
+      throw new BadRequestException('Envía una clave idempotente UUID para este pedido.');
     return this.ventas.crearPedidoCliente(body, request, key);
   }
 
@@ -36,9 +54,13 @@ export class VentasController {
   }
 
   @Patch(':id/estado')
-  @Roles(UserRole.ADMIN,UserRole.RECEPTION)
-  actualizarPedido(@Param('id',ParseUUIDPipe) id:string,@Body() body:ActualizarPedidoDto,@Req() request:AuthenticatedRequest){
-    return this.ventas.actualizarPedido(id,body,request);
+  @Roles(UserRole.ADMIN, UserRole.RECEPTION)
+  actualizarPedido(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ActualizarPedidoDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.ventas.actualizarPedido(id, body, request);
   }
 
   @Post(':id/confirmar-pago')

@@ -11,9 +11,7 @@ export class ClientAccounts1729900000000 implements MigrationInterface {
       `INSERT INTO roles (id, name) VALUES ('00000000-0000-4000-8000-000000000004', 'cliente')`,
     );
     await queryRunner.query('ALTER TABLE users ADD COLUMN client_id CHAR(36) NULL');
-    await queryRunner.query(
-      'ALTER TABLE users ADD UNIQUE INDEX uq_users_client_id (client_id)',
-    );
+    await queryRunner.query('ALTER TABLE users ADD UNIQUE INDEX uq_users_client_id (client_id)');
     await queryRunner.query(
       'ALTER TABLE users ADD CONSTRAINT fk_users_client FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE SET NULL',
     );
@@ -23,9 +21,7 @@ export class ClientAccounts1729900000000 implements MigrationInterface {
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `DELETE FROM users WHERE role = 'cliente' AND client_id IS NOT NULL`,
-    );
+    await queryRunner.query(`DELETE FROM users WHERE role = 'cliente' AND client_id IS NOT NULL`);
     await queryRunner.query('ALTER TABLE users DROP FOREIGN KEY fk_users_client');
     await queryRunner.query('ALTER TABLE users DROP INDEX uq_users_client_id');
     await queryRunner.query('ALTER TABLE users DROP COLUMN client_id');

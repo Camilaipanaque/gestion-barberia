@@ -42,15 +42,27 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
   beforeAll(async () => {
     const externalHost = process.env.IDENTIDAD_TEST_DB_HOST;
     database = process.env.IDENTIDAD_TEST_DB_NAME ?? 'profesionales_e2e_test';
-    if (process.env.BOOKING_FLOW_TEST_DB === 'true' && database !== 'barbers_camila_booking_flow_20261029_test') {
-      throw new Error('La prueba de flujo exige barbers_camila_booking_flow_20261029_test y se detiene antes de conectar.');
+    if (
+      process.env.BOOKING_FLOW_TEST_DB === 'true' &&
+      database !== 'barbers_camila_booking_flow_20261029_test'
+    ) {
+      throw new Error(
+        'La prueba de flujo exige barbers_camila_booking_flow_20261029_test y se detiene antes de conectar.',
+      );
     }
     if (externalHost && !database.toLowerCase().endsWith('_test')) {
       throw new Error('La base E2E externa debe ser exclusiva y terminar en _test.');
     }
-    if (externalHost && (!process.env.IDENTIDAD_TEST_DB_PORT || !process.env.IDENTIDAD_TEST_DB_USER ||
-      process.env.IDENTIDAD_TEST_DB_PASSWORD === undefined || !process.env.IDENTIDAD_TEST_DB_NAME)) {
-      throw new Error('El modo MySQL externo requiere host, port, user, password y una base _test.');
+    if (
+      externalHost &&
+      (!process.env.IDENTIDAD_TEST_DB_PORT ||
+        !process.env.IDENTIDAD_TEST_DB_USER ||
+        process.env.IDENTIDAD_TEST_DB_PASSWORD === undefined ||
+        !process.env.IDENTIDAD_TEST_DB_NAME)
+    ) {
+      throw new Error(
+        'El modo MySQL externo requiere host, port, user, password y una base _test.',
+      );
     }
     if (!externalHost) {
       container = await new MySqlContainer('mysql:8.4')
@@ -65,16 +77,36 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
-          load: [() => ({ NODE_ENV: 'test', JWT_SECRET: 'agenda-e2e-secret-at-least-32-characters-long', JWT_EXPIRES_IN: '1h', SEED_DEMO_USERS: 'false', SEED_DEMO_SERVICES: 'false' })],
+          load: [
+            () => ({
+              NODE_ENV: 'test',
+              JWT_SECRET: 'agenda-e2e-secret-at-least-32-characters-long',
+              JWT_EXPIRES_IN: '1h',
+              SEED_DEMO_USERS: 'false',
+              SEED_DEMO_SERVICES: 'false',
+            }),
+          ],
         }),
         TypeOrmModule.forRoot({
           type: 'mysql',
           host: externalHost ?? container!.getHost(),
           port: externalHost ? Number(process.env.IDENTIDAD_TEST_DB_PORT) : container!.getPort(),
           username: externalHost ? process.env.IDENTIDAD_TEST_DB_USER! : container!.getUsername(),
-          password: externalHost ? process.env.IDENTIDAD_TEST_DB_PASSWORD! : container!.getUserPassword(),
+          password: externalHost
+            ? process.env.IDENTIDAD_TEST_DB_PASSWORD!
+            : container!.getUserPassword(),
           database,
-          entities: [UserEntity, SessionEntity, ClienteEntity, ServicioEntity, ProfesionalEntity, HorarioProfesionalEntity, ExcepcionHorarioProfesionalEntity, BloqueoProfesionalEntity, CitaEntity],
+          entities: [
+            UserEntity,
+            SessionEntity,
+            ClienteEntity,
+            ServicioEntity,
+            ProfesionalEntity,
+            HorarioProfesionalEntity,
+            ExcepcionHorarioProfesionalEntity,
+            BloqueoProfesionalEntity,
+            CitaEntity,
+          ],
           synchronize: true,
           dropSchema: true,
         }),
@@ -85,7 +117,9 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
     }).compile();
     app = testingModule.createNestApplication();
     app.setGlobalPrefix('api');
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
+    );
     await app.init();
 
     const identidad = app.get(IdentidadService);
@@ -102,8 +136,10 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
       role: UserRole.BARBER,
     });
     barberUserId = barber.id;
-    adminToken = (await identidad.login(`admin.${runId}@barbers.test`, 'E2EPassword2026!Secure')).accessToken;
-    barberToken = (await identidad.login(`barbero.${runId}@barbers.test`, 'E2EPassword2026!Secure')).accessToken;
+    adminToken = (await identidad.login(`admin.${runId}@barbers.test`, 'E2EPassword2026!Secure'))
+      .accessToken;
+    barberToken = (await identidad.login(`barbero.${runId}@barbers.test`, 'E2EPassword2026!Secure'))
+      .accessToken;
   }, 120_000);
 
   afterAll(async () => {
@@ -164,7 +200,10 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
     await request(app.getHttpServer())
       .put(`/api/profesionales/${professionalId}/horarios`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ horarios: [{ diaSemana: 1, inicio: '09:00', fin: '12:00' }], tokenConfirmacion: preview.body.tokenConfirmacion })
+      .send({
+        horarios: [{ diaSemana: 1, inicio: '09:00', fin: '12:00' }],
+        tokenConfirmacion: preview.body.tokenConfirmacion,
+      })
       .expect(200);
 
     await request(app.getHttpServer())
@@ -328,7 +367,10 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
       .set('Authorization', `Bearer ${barberToken}`)
       .expect(200);
     expect(availabilityAfterCancel.body.slots).toContainEqual({ inicio: '09:00', fin: '09:30' });
-    expect(availabilityAfterCancel.body.slots).not.toContainEqual({ inicio: '11:30', fin: '12:00' });
+    expect(availabilityAfterCancel.body.slots).not.toContainEqual({
+      inicio: '11:30',
+      fin: '12:00',
+    });
   });
 
   it('registra y autentica a un cliente, persiste su cita, la confirma administración y rechaza el solapamiento', async () => {
@@ -343,9 +385,13 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
     const registration = await request(app.getHttpServer())
       .post('/api/identidad/clientes/registro')
       .send({
-        nombres: 'Cliente', apellidos: 'Reserva E2E', dni: String(runId).slice(-8),
-        email: clientEmail, telefono: '+51987654321',
-        password: clientPassword, confirmPassword: clientPassword,
+        nombres: 'Cliente',
+        apellidos: 'Reserva E2E',
+        dni: String(runId).slice(-8),
+        email: clientEmail,
+        telefono: '+51987654321',
+        password: clientPassword,
+        confirmPassword: clientPassword,
       })
       .expect(201);
 
@@ -362,10 +408,16 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
       .expect(200);
     expect(profile.body.clientId).toBe(registration.body.clientId);
 
-    const publicServices = await request(app.getHttpServer()).get('/api/publico/servicios').expect(200);
+    const publicServices = await request(app.getHttpServer())
+      .get('/api/publico/servicios')
+      .expect(200);
     expect(publicServices.body.some((item: { id: string }) => item.id === serviceId)).toBe(true);
-    const publicProfessionals = await request(app.getHttpServer()).get('/api/publico/profesionales').expect(200);
-    expect(publicProfessionals.body.some((item: { id: string }) => item.id === professionalId)).toBe(true);
+    const publicProfessionals = await request(app.getHttpServer())
+      .get('/api/publico/profesionales')
+      .expect(200);
+    expect(
+      publicProfessionals.body.some((item: { id: string }) => item.id === professionalId),
+    ).toBe(true);
 
     const availability = await request(app.getHttpServer())
       .get(`/api/publico/profesionales/${professionalId}/disponibilidad`)
@@ -376,19 +428,31 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
     const booking = await request(app.getHttpServer())
       .post('/api/citas/mias')
       .set('Authorization', `Bearer ${clientToken}`)
-      .send({ profesionalId: professionalId, servicioId: serviceId, fechaHora: `${fecha}T09:00:00-05:00` })
+      .send({
+        profesionalId: professionalId,
+        servicioId: serviceId,
+        fechaHora: `${fecha}T09:00:00-05:00`,
+      })
       .expect(201);
     expect(booking.body.estado).toBe(EstadoCita.PENDING);
 
-    const stored = await app.get(DataSource).getRepository(CitaEntity).findOneByOrFail({ id: booking.body.id });
-    expect(stored).toMatchObject({ estado: EstadoCita.PENDING, nombreServicio: `Corte E2E ${runId}` });
+    const stored = await app
+      .get(DataSource)
+      .getRepository(CitaEntity)
+      .findOneByOrFail({ id: booking.body.id });
+    expect(stored).toMatchObject({
+      estado: EstadoCita.PENDING,
+      nombreServicio: `Corte E2E ${runId}`,
+    });
 
     const requests = await request(app.getHttpServer())
       .get('/api/citas')
       .query({ estado: EstadoCita.PENDING, soloFuturas: 'true', limite: 100 })
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
-    expect(requests.body.items.some((item: { id: string }) => item.id === booking.body.id)).toBe(true);
+    expect(requests.body.items.some((item: { id: string }) => item.id === booking.body.id)).toBe(
+      true,
+    );
     await request(app.getHttpServer())
       .get('/api/citas')
       .set('Authorization', `Bearer ${clientToken}`)
@@ -403,16 +467,21 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
       .get('/api/citas/mias')
       .set('Authorization', `Bearer ${clientToken}`)
       .expect(200);
-    expect(clientAppointments.body.items).toContainEqual(expect.objectContaining({
-      id: booking.body.id,
-      estado: EstadoCita.CONFIRMED,
-    }));
+    expect(clientAppointments.body.items).toContainEqual(
+      expect.objectContaining({
+        id: booking.body.id,
+        estado: EstadoCita.CONFIRMED,
+      }),
+    );
 
     await request(app.getHttpServer())
       .post('/api/citas/mias')
       .set('Authorization', `Bearer ${clientToken}`)
-      .send({ profesionalId: professionalId, servicioId: serviceId, fechaHora: `${fecha}T09:00:00-05:00` })
+      .send({
+        profesionalId: professionalId,
+        servicioId: serviceId,
+        fechaHora: `${fecha}T09:00:00-05:00`,
+      })
       .expect(409);
   });
-
 });

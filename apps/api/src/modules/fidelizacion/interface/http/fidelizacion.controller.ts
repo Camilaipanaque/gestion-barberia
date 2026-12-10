@@ -17,7 +17,10 @@ export class FidelizacionController {
     return this.fidelizacion.clientesFrecuentes(query);
   }
 
-  @Post('promociones') crearPromocion(@Body() body: CrearPromocionDto, @Req() request: AuthenticatedRequest) {
+  @Post('promociones') crearPromocion(
+    @Body() body: CrearPromocionDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
     return this.fidelizacion.crearPromocion(body, request);
   }
 

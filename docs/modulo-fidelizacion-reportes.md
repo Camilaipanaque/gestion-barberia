@@ -4,15 +4,15 @@ Fidelización y Reportes viven en `apps/api/src/modules/fidelizacion` y `apps/ap
 
 ## Requisitos cubiertos
 
-| Código | Comportamiento |
-| ------ | -------------- |
+| Código | Comportamiento                                                                                                                                                                               |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | RF-043 | `GET /api/fidelizacion/clientes-frecuentes` identifica clientes activos por sus citas finalizadas en un período (mínimo predeterminado: 3) y muestra visitas, última visita, ventas y gasto. |
-| RF-044 | `POST /api/fidelizacion/promociones` registra para un cliente un descuento porcentual o de monto fijo con fecha de inicio y fin. |
-| RF-045 | `GET /api/reportes/citas` agrupa citas por estado y día. |
-| RF-046 | `GET /api/reportes/ventas` resume ventas cobradas por día y método de pago, con cantidad e importe. |
-| RF-047 | `GET /api/reportes/servicios-realizados` agrupa citas finalizadas por snapshot del servicio, con cantidad, ingresos y duración promedio. |
-| RF-048 | `GET /api/reportes/inventario` devuelve productos activos, unidades, existencias bajas y valor actual en stock. |
-| RF-049 | `GET /api/reportes/panel` resume citas de hoy, ventas de hoy y del mes, clientes frecuentes y estado del inventario. |
+| RF-044 | `POST /api/fidelizacion/promociones` registra para un cliente un descuento porcentual o de monto fijo con fecha de inicio y fin.                                                             |
+| RF-045 | `GET /api/reportes/citas` agrupa citas por estado y día.                                                                                                                                     |
+| RF-046 | `GET /api/reportes/ventas` resume ventas cobradas por día y método de pago, con cantidad e importe.                                                                                          |
+| RF-047 | `GET /api/reportes/servicios-realizados` agrupa citas finalizadas por snapshot del servicio, con cantidad, ingresos y duración promedio.                                                     |
+| RF-048 | `GET /api/reportes/inventario` devuelve productos activos, unidades, existencias bajas y valor actual en stock.                                                                              |
+| RF-049 | `GET /api/reportes/panel` resume citas de hoy, ventas de hoy y del mes, clientes frecuentes y estado del inventario.                                                                         |
 
 ## Clientes frecuentes y promociones
 

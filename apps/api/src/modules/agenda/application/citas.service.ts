@@ -87,9 +87,13 @@ export class CitasService {
       const inicioDia = new Date(`${query.fecha}T00:00:00`);
       const finDia = new Date(inicioDia);
       finDia.setDate(finDia.getDate() + 1);
-      builder.andWhere('cita.inicio >= :inicioDia AND cita.inicio < :finDia', { inicioDia, finDia });
+      builder.andWhere('cita.inicio >= :inicioDia AND cita.inicio < :finDia', {
+        inicioDia,
+        finDia,
+      });
     }
-    if (query.clienteId) builder.andWhere('cliente.id = :clienteId', { clienteId: query.clienteId });
+    if (query.clienteId)
+      builder.andWhere('cliente.id = :clienteId', { clienteId: query.clienteId });
     if (query.profesionalId) {
       builder.andWhere('profesional.id = :profesionalId', { profesionalId: query.profesionalId });
     }
@@ -101,7 +105,8 @@ export class CitasService {
       builder.andWhere('usuario.id = :userId', { userId: identidad.user.id });
     }
     if (identidad.user.role === UserRole.CLIENT) {
-      if (!identidad.user.clientId) throw new ForbiddenException('La cuenta no tiene un perfil de cliente asociado.');
+      if (!identidad.user.clientId)
+        throw new ForbiddenException('La cuenta no tiene un perfil de cliente asociado.');
       builder.andWhere('cliente.id = :clientId', { clientId: identidad.user.clientId });
     }
 
@@ -110,7 +115,13 @@ export class CitasService {
       .skip((pagina - 1) * limite)
       .take(limite)
       .getManyAndCount();
-    return { items: items.map((item) => this.toPublica(item)), pagina, limite, total, paginas: Math.ceil(total / limite) };
+    return {
+      items: items.map((item) => this.toPublica(item)),
+      pagina,
+      limite,
+      total,
+      paginas: Math.ceil(total / limite),
+    };
   }
 
   async obtener(id: string, identidad: AuthenticatedRequest['identity']) {
@@ -123,16 +134,14 @@ export class CitasService {
     return this.toPublica(cita);
   }
 
-  crearParaCliente(
-    clientId: string,
-    input: Omit<CrearCitaDto, 'clienteId'>,
-  ) {
+  crearParaCliente(clientId: string, input: Omit<CrearCitaDto, 'clienteId'>) {
     return this.crear({ ...input, clienteId: clientId });
   }
 
   async cancelarParaCliente(id: string, clientId: string, input: CancelarCitaDto) {
     const cita = await this.citas.findOne({ where: { id }, relations: { cliente: true } });
-    if (!cita || cita.cliente?.id !== clientId) throw new NotFoundException('No se encontró la cita.');
+    if (!cita || cita.cliente?.id !== clientId)
+      throw new NotFoundException('No se encontró la cita.');
     return this.cancelar(id, input);
   }
 
@@ -228,7 +237,10 @@ export class CitasService {
       throw new BadRequestException('La cita debe finalizar el mismo día en que comienza.');
     }
     const diaSemana = limaWeekday(inicio);
-    if (diaSemana === 2) throw new BadRequestException('Los martes permanecen cerrados y no se pueden reservar citas.');
+    if (diaSemana === 2)
+      throw new BadRequestException(
+        'Los martes permanecen cerrados y no se pueden reservar citas.',
+      );
     const desdeMinuto = limaMinute(inicio);
     const hastaMinuto = limaMinute(fin);
     const horarios = await this.profesionales.obtenerHorariosEfectivos(
@@ -236,14 +248,21 @@ export class CitasService {
       limaDate(inicio),
       manager,
     );
-    if (!horarios.some((horario) => desdeMinuto >= minutos(horario.inicio) && hastaMinuto <= minutos(horario.fin))) {
-      throw new BadRequestException('La cita no está dentro del horario de trabajo del profesional.');
+    if (
+      !horarios.some(
+        (horario) => desdeMinuto >= minutos(horario.inicio) && hastaMinuto <= minutos(horario.fin),
+      )
+    ) {
+      throw new BadRequestException(
+        'La cita no está dentro del horario de trabajo del profesional.',
+      );
     }
 
     const bloqueos = await manager.getRepository(BloqueoProfesionalEntity).find({
       where: { profesional: { id: profesionalId }, inicio: LessThan(fin), fin: MoreThan(inicio) },
     });
-    if (bloqueos.length > 0) throw new ConflictException('El profesional no está disponible en ese período.');
+    if (bloqueos.length > 0)
+      throw new ConflictException('El profesional no está disponible en ese período.');
 
     const builder = manager.getRepository(CitaEntity).createQueryBuilder('cita');
     builder
@@ -251,10 +270,15 @@ export class CitasService {
       .andWhere('cita.starts_at < :fin AND cita.ends_at > :inicio', { inicio, fin })
       .andWhere('cita.status <> :cancelada', { cancelada: EstadoCita.CANCELLED });
     if (ignorarCitaId) builder.andWhere('cita.id <> :ignorarCitaId', { ignorarCitaId });
-    if (await builder.getOne()) throw new ConflictException('Ya existe una cita que se superpone con ese horario.');
+    if (await builder.getOne())
+      throw new ConflictException('Ya existe una cita que se superpone con ese horario.');
   }
 
-  private async validarServicioAsignado(manager: EntityManager, profesionalId: string, servicioId: string) {
+  private async validarServicioAsignado(
+    manager: EntityManager,
+    profesionalId: string,
+    servicioId: string,
+  ) {
     const asignacion = await manager
       .createQueryBuilder()
       .select('1')
@@ -264,7 +288,8 @@ export class CitasService {
         servicioId,
       })
       .getRawOne();
-    if (!asignacion) throw new BadRequestException('El servicio no está asignado a este profesional.');
+    if (!asignacion)
+      throw new BadRequestException('El servicio no está asignado a este profesional.');
   }
 
   private validarFechaFutura(inicio: Date): void {
@@ -285,17 +310,21 @@ export class CitasService {
   private toPublica(cita: CitaEntity) {
     return {
       id: cita.id,
-      cliente: cita.cliente ? {
-        id: cita.cliente.id,
-        nombres: cita.cliente.nombres,
-        apellidos: cita.cliente.apellidos,
-      } : undefined,
+      cliente: cita.cliente
+        ? {
+            id: cita.cliente.id,
+            nombres: cita.cliente.nombres,
+            apellidos: cita.cliente.apellidos,
+          }
+        : undefined,
       clienteId: cita.cliente?.id,
       profesionalId: cita.profesional?.id,
-      profesional: cita.profesional ? {
-        id: cita.profesional.id,
-        nombre: cita.nombreProfesional,
-      } : undefined,
+      profesional: cita.profesional
+        ? {
+            id: cita.profesional.id,
+            nombre: cita.nombreProfesional,
+          }
+        : undefined,
       servicioId: cita.servicio?.id,
       servicio: { id: cita.servicio?.id, nombre: cita.nombreServicio },
       fechaHora: cita.inicio,

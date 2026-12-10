@@ -2,12 +2,12 @@
 
 ## Severidad
 
-| Nivel | Descripción                                        | Respuesta |
-| ----- | -------------------------------------------------- | --------- |
-| S1    | Sistema caído o imposible agendar/vender           | Inmediata |
-| S2    | Degradación parcial (p. ej. reportes lentos)       | 2 horas   |
-| S3    | Bug sin workaround, no bloquea operación diaria    | 24 horas  |
-| S4    | Cosmético / mejora                                 | Siguiente sprint |
+| Nivel | Descripción                                     | Respuesta        |
+| ----- | ----------------------------------------------- | ---------------- |
+| S1    | Sistema caído o imposible agendar/vender        | Inmediata        |
+| S2    | Degradación parcial (p. ej. reportes lentos)    | 2 horas          |
+| S3    | Bug sin workaround, no bloquea operación diaria | 24 horas         |
+| S4    | Cosmético / mejora                              | Siguiente sprint |
 
 ## Checklist de respuesta
 

@@ -16,8 +16,9 @@ export class CatalogoPublicoController {
   obtenerImagen(@Param('name') name: string, @Res() response: Response) {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Cache-Control', 'public, max-age=86400');
-    response.sendFile(servicePhotoPath(name), error => {
-      if (error && !response.headersSent) response.status(404).json({message:'Fotografía no encontrada.'});
+    response.sendFile(servicePhotoPath(name), (error) => {
+      if (error && !response.headersSent)
+        response.status(404).json({ message: 'Fotografía no encontrada.' });
     });
   }
 
@@ -26,20 +27,32 @@ export class CatalogoPublicoController {
     const first = await this.servicios.listar({ pagina: 1, limite: 100, activo: true }, false);
     const items = [...first.items];
     for (let pagina = 2; pagina <= first.paginas; pagina++) {
-      const next = await this.servicios.listar({pagina, limite:100, activo:true}, false);
+      const next = await this.servicios.listar({ pagina, limite: 100, activo: true }, false);
       items.push(...next.items);
     }
-    return items.map(({ id, nombre, descripcion, precio, duracionMinutos, categoria, publico, imagen, imagenAlt }) => ({
-      id,
-      nombre,
-      descripcion,
-      precio,
-      duracionMinutos,
-      categoria,
-      publico,
-      imagen,
-      imagenAlt,
-    }));
+    return items.map(
+      ({
+        id,
+        nombre,
+        descripcion,
+        precio,
+        duracionMinutos,
+        categoria,
+        publico,
+        imagen,
+        imagenAlt,
+      }) => ({
+        id,
+        nombre,
+        descripcion,
+        precio,
+        duracionMinutos,
+        categoria,
+        publico,
+        imagen,
+        imagenAlt,
+      }),
+    );
   }
 
   @Get('profesionales')

@@ -17,11 +17,19 @@ describe('[Component:Profesionales][Core][Fast] ProfesionalesService', () => {
   };
   const servicios = { findBy: jest.fn(), findOne: jest.fn() };
   const horarios = { find: jest.fn() };
-  const bloqueos = { find: jest.fn(), findOne: jest.fn(), create: jest.fn((value) => value), save: jest.fn(), remove: jest.fn() };
+  const bloqueos = {
+    find: jest.fn(),
+    findOne: jest.fn(),
+    create: jest.fn((value) => value),
+    save: jest.fn(),
+    remove: jest.fn(),
+  };
   const citas = { find: jest.fn(), count: jest.fn() };
   const excepciones = { find: jest.fn(), findOne: jest.fn() };
   const manager = {
-    getRepository: jest.fn((entity) => entity === ExcepcionHorarioProfesionalEntity ? excepciones : horarios),
+    getRepository: jest.fn((entity) =>
+      entity === ExcepcionHorarioProfesionalEntity ? excepciones : horarios,
+    ),
   };
   const dataSource = {
     transaction: jest.fn(),
@@ -77,12 +85,22 @@ describe('[Component:Profesionales][Core][Fast] ProfesionalesService', () => {
 
   it('requiere confirmación explícita para desactivar con citas futuras', async () => {
     citas.count.mockResolvedValue(1);
-    profesionales.findOne.mockResolvedValue({ id: 'professional-1', nombre: 'Profesional', activo: true });
+    profesionales.findOne.mockResolvedValue({
+      id: 'professional-1',
+      nombre: 'Profesional',
+      activo: true,
+    });
 
-    await expect(service.actualizar('professional-1', { activo: false })).rejects.toThrow('tiene 1 cita(s) futura(s)');
+    await expect(service.actualizar('professional-1', { activo: false })).rejects.toThrow(
+      'tiene 1 cita(s) futura(s)',
+    );
     expect(profesionales.save).not.toHaveBeenCalled();
 
-    profesionales.findOne.mockResolvedValue({ id: 'professional-1', nombre: 'Profesional', activo: true });
+    profesionales.findOne.mockResolvedValue({
+      id: 'professional-1',
+      nombre: 'Profesional',
+      activo: true,
+    });
     await service.actualizar('professional-1', { activo: false, confirmarDesactivacion: true });
     expect(profesionales.save).toHaveBeenCalledWith(expect.objectContaining({ activo: false }));
   });
@@ -104,9 +122,11 @@ describe('[Component:Profesionales][Core][Fast] ProfesionalesService', () => {
   it('mantiene el martes cerrado en el horario habitual', async () => {
     profesionales.findOne.mockResolvedValue({ id: 'professional-1', activo: true });
 
-    await expect(service.previsualizarHorarios('professional-1', {
-      horarios: [{ diaSemana: 2, inicio: '09:00', fin: '13:00' }],
-    })).rejects.toThrow('Los martes permanecen cerrados');
+    await expect(
+      service.previsualizarHorarios('professional-1', {
+        horarios: [{ diaSemana: 2, inicio: '09:00', fin: '13:00' }],
+      }),
+    ).rejects.toThrow('Los martes permanecen cerrados');
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 

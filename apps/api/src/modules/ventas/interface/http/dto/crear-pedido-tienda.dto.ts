@@ -1,5 +1,14 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsUUID, Max, Min, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsInt,
+  IsUUID,
+  Max,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 
 class ItemPedidoTiendaDto {
   @IsUUID() referenciaId!: string;
@@ -7,7 +16,10 @@ class ItemPedidoTiendaDto {
 }
 
 export class CrearPedidoTiendaDto {
-  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100)
-  @ValidateNested({each:true}) @Type(()=>ItemPedidoTiendaDto)
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ItemPedidoTiendaDto)
   items!: ItemPedidoTiendaDto[];
 }

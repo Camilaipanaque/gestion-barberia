@@ -1,4 +1,14 @@
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 import { FeedbackType } from '../../../infrastructure/persistence/customer-feedback.entity';
 
 export class CreateFeedbackDto {

@@ -102,14 +102,14 @@ El tiempo de pared se midió para cada comando desde que se lanzó hasta que ter
 
 Las mediciones reflejan el árbol de trabajo local, que contiene pruebas y módulos anteriores que no forman parte de este staging. En una copia limpia, los comandos siguen seleccionando las suites incluidas, pero el conteo de la suite completa puede ser menor. En el árbol local también se verificaron selectores web Core (23/23), reservas (22/22) y Fast (7/7); se omiten de los comandos portables porque sus specs/componentes previos no están incluidos en este commit.
 
-| Grupo                   | Comando usado                                                            | Casos | Aprobados | Fallidos | Tiempo de pared | Tiempo del runner |
-| ----------------------- | ------------------------------------------------------------------------ | ----: | --------: | -------: | --------------: | ----------------: |
-| API Core                | `corepack pnpm --filter @barbers/api test:suite:core`          |    22 |        22 |        0 |          8.79 s |       Jest 6.51 s |
-| API Professionals       | `corepack pnpm --filter @barbers/api test:suite:professionals` |     6 |         6 |        0 |          6.74 s |       Jest 5.23 s |
-| API Fast                | `corepack pnpm --filter @barbers/api test:suite:fast`          |    43 |        43 |        0 |          7.93 s |       Jest 5.90 s |
-| API unitarias completas | `corepack pnpm --filter @barbers/api test:unit`                |    69 |        69 |        0 |         23.94 s |      Jest 21.90 s |
-| Web Inventario          | `corepack pnpm --filter @barbers/web exec vitest run tests/suites/inventario.suite.spec.tsx` | 3 | 3 | 0 | 4.16 s | Vitest 2.25 s |
-| Web completa            | `corepack pnpm --filter @barbers/web test`                     |    45 |        45 |        0 |          6.46 s |     Vitest 4.71 s |
+| Grupo                   | Comando usado                                                                                | Casos | Aprobados | Fallidos | Tiempo de pared | Tiempo del runner |
+| ----------------------- | -------------------------------------------------------------------------------------------- | ----: | --------: | -------: | --------------: | ----------------: |
+| API Core                | `corepack pnpm --filter @barbers/api test:suite:core`                                        |    22 |        22 |        0 |          8.79 s |       Jest 6.51 s |
+| API Professionals       | `corepack pnpm --filter @barbers/api test:suite:professionals`                               |     6 |         6 |        0 |          6.74 s |       Jest 5.23 s |
+| API Fast                | `corepack pnpm --filter @barbers/api test:suite:fast`                                        |    43 |        43 |        0 |          7.93 s |       Jest 5.90 s |
+| API unitarias completas | `corepack pnpm --filter @barbers/api test:unit`                                              |    69 |        69 |        0 |         23.94 s |      Jest 21.90 s |
+| Web Inventario          | `corepack pnpm --filter @barbers/web exec vitest run tests/suites/inventario.suite.spec.tsx` |     3 |         3 |        0 |          4.16 s |     Vitest 2.25 s |
+| Web completa            | `corepack pnpm --filter @barbers/web test`                                                   |    45 |        45 |        0 |          6.46 s |     Vitest 4.71 s |
 
 ### Ahorro medido de API Fast
 

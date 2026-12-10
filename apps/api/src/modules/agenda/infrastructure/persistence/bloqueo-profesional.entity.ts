@@ -1,4 +1,12 @@
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { ProfesionalEntity } from './profesional.entity';
 
 @Entity({ name: 'professional_unavailability' })
@@ -8,7 +16,10 @@ export class BloqueoProfesionalEntity {
   id!: string;
 
   @ManyToOne(() => ProfesionalEntity, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'professional_id', foreignKeyConstraintName: 'fk_unavailability_professional' })
+  @JoinColumn({
+    name: 'professional_id',
+    foreignKeyConstraintName: 'fk_unavailability_professional',
+  })
   profesional!: ProfesionalEntity;
 
   @Column({ name: 'starts_at', type: 'datetime' })

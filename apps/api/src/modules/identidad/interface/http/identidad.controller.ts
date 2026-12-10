@@ -1,4 +1,15 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { IdentidadService } from '../../application/identidad.service';
 import { UserRole } from '../../domain/user-role';
 import { AuthGuard, AuthenticatedRequest } from './auth.guard';
@@ -47,7 +58,8 @@ export class IdentidadController {
   @Patch('perfil')
   @UseGuards(AuthGuard)
   updateProfile(@Req() request: AuthenticatedRequest, @Body() body: UpdateProfileDto) {
-    if (Object.keys(body).length === 0) throw new BadRequestException('Envía al menos un dato para actualizar.');
+    if (Object.keys(body).length === 0)
+      throw new BadRequestException('Envía al menos un dato para actualizar.');
     return this.identidad.updateProfile(request.identity.user.id, body);
   }
 }

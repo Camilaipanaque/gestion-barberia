@@ -11,7 +11,8 @@ import { UserEntity } from '../../../identidad/infrastructure/persistence/user.e
 import { ClienteEntity } from '../../../clientes/infrastructure/persistence/cliente.entity';
 
 export type FeedbackType = 'opinion' | 'suggestion' | 'complaint';
-export type FeedbackStatus = 'pending_approval' | 'approved' | 'rejected' | 'received' | 'in_review' | 'resolved';
+export type FeedbackStatus =
+  'pending_approval' | 'approved' | 'rejected' | 'received' | 'in_review' | 'resolved';
 
 @Entity({ name: 'customer_feedback' })
 @Index('idx_feedback_client_date', ['cliente', 'creadoEn'])
@@ -40,7 +41,11 @@ export class CustomerFeedbackEntity {
   @Column({ name: 'message', type: 'varchar', length: 3000 })
   mensaje!: string;
 
-  @Column({ name: 'status', type: 'enum', enum: ['pending_approval', 'approved', 'rejected', 'received', 'in_review', 'resolved'] })
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: ['pending_approval', 'approved', 'rejected', 'received', 'in_review', 'resolved'],
+  })
   estado!: FeedbackStatus;
 
   @Column({ name: 'response', type: 'text', nullable: true })

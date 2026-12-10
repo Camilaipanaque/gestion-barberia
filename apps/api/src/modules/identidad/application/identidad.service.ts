@@ -120,7 +120,10 @@ export class IdentidadService implements OnModuleInit {
     if (input.role === UserRole.CLIENT) {
       throw new BadRequestException('Las cuentas de cliente se crean desde el registro público.');
     }
-    if (input.role === UserRole.ADMIN && await this.users.count({ where: { role: UserRole.ADMIN } }) > 0) {
+    if (
+      input.role === UserRole.ADMIN &&
+      (await this.users.count({ where: { role: UserRole.ADMIN } })) > 0
+    ) {
       throw new ConflictException('Ya existe la cuenta administradora única del negocio.');
     }
     const email = input.email.trim().toLowerCase();
@@ -143,18 +146,36 @@ export class IdentidadService implements OnModuleInit {
   async registerClient(input: RegisterClientInput): Promise<PublicUser> {
     const email = input.email.trim().toLowerCase();
     const fullName = `${input.nombres.trim()} ${input.apellidos.trim()}`;
-    if (fullName.length > 120) throw new BadRequestException('El nombre completo no puede superar los 120 caracteres.');
-    if (typeof input.dni !== 'string' || !/^[0-9]{8}$/.test(input.dni.trim())) throw new BadRequestException('El DNI debe contener exactamente 8 dígitos y enviarse como texto.');
-    if (typeof input.password !== 'string' || input.password.length < 8 || input.password.length > 128) throw new BadRequestException('La contraseña debe tener entre 8 y 128 caracteres.');
-    if (input.password !== input.confirmPassword) throw new BadRequestException('Las contraseñas no coinciden.');
-    if (input.password === input.dni.trim()) throw new BadRequestException('Por tu seguridad, no uses tu DNI como contraseña.');
-    const duplicateMessage = 'No se pudo crear la cuenta: el DNI o correo ya están registrados. Si ya tienes cuenta, inicia sesión o solicita ayuda al salón.';
+    if (fullName.length > 120)
+      throw new BadRequestException('El nombre completo no puede superar los 120 caracteres.');
+    if (typeof input.dni !== 'string' || !/^[0-9]{8}$/.test(input.dni.trim()))
+      throw new BadRequestException(
+        'El DNI debe contener exactamente 8 dígitos y enviarse como texto.',
+      );
+    if (
+      typeof input.password !== 'string' ||
+      input.password.length < 8 ||
+      input.password.length > 128
+    )
+      throw new BadRequestException('La contraseña debe tener entre 8 y 128 caracteres.');
+    if (input.password !== input.confirmPassword)
+      throw new BadRequestException('Las contraseñas no coinciden.');
+    if (input.password === input.dni.trim())
+      throw new BadRequestException('Por tu seguridad, no uses tu DNI como contraseña.');
+    const duplicateMessage =
+      'No se pudo crear la cuenta: el DNI o correo ya están registrados. Si ya tienes cuenta, inicia sesión o solicita ayuda al salón.';
     try {
       return await this.dataSource.transaction(async (manager) => {
         const users = manager.getRepository(UserEntity);
         const clients = manager.getRepository(ClienteEntity);
-        if (await users.findOne({ where: { email } })) throw new ConflictException(duplicateMessage);
-        if (await clients.findOne({ where: { tipoDocumento: TipoDocumento.DNI, numeroDocumento: input.dni.trim() } })) throw new ConflictException(duplicateMessage);
+        if (await users.findOne({ where: { email } }))
+          throw new ConflictException(duplicateMessage);
+        if (
+          await clients.findOne({
+            where: { tipoDocumento: TipoDocumento.DNI, numeroDocumento: input.dni.trim() },
+          })
+        )
+          throw new ConflictException(duplicateMessage);
         const client = await clients.save(
           clients.create({
             nombres: input.nombres.trim(),
@@ -184,8 +205,13 @@ export class IdentidadService implements OnModuleInit {
       });
     } catch (error) {
       // The unique indexes remain authoritative if simultaneous requests pass the prechecks.
-      if (typeof error === 'object' && error !== null && 'driverError' in error &&
-        (error.driverError as { code?: string })?.code === 'ER_DUP_ENTRY') throw new ConflictException(duplicateMessage);
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'driverError' in error &&
+        (error.driverError as { code?: string })?.code === 'ER_DUP_ENTRY'
+      )
+        throw new ConflictException(duplicateMessage);
       throw error;
     }
   }
@@ -274,9 +300,13 @@ export class IdentidadService implements OnModuleInit {
 
 function roleIdFor(role: UserRole): string {
   switch (role) {
-    case UserRole.ADMIN: return '00000000-0000-4000-8000-000000000001';
-    case UserRole.RECEPTION: return '00000000-0000-4000-8000-000000000002';
-    case UserRole.BARBER: return '00000000-0000-4000-8000-000000000003';
-    case UserRole.CLIENT: return '00000000-0000-4000-8000-000000000004';
+    case UserRole.ADMIN:
+      return '00000000-0000-4000-8000-000000000001';
+    case UserRole.RECEPTION:
+      return '00000000-0000-4000-8000-000000000002';
+    case UserRole.BARBER:
+      return '00000000-0000-4000-8000-000000000003';
+    case UserRole.CLIENT:
+      return '00000000-0000-4000-8000-000000000004';
   }
 }

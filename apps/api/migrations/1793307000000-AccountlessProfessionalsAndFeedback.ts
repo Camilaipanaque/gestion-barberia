@@ -4,7 +4,9 @@ export class AccountlessProfessionalsAndFeedback1793307000000 implements Migrati
   name = 'AccountlessProfessionalsAndFeedback1793307000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query('ALTER TABLE `professionals` ADD COLUMN `display_name` varchar(120) NULL AFTER `user_id`');
+    await queryRunner.query(
+      'ALTER TABLE `professionals` ADD COLUMN `display_name` varchar(120) NULL AFTER `user_id`',
+    );
     await queryRunner.query(
       'UPDATE `professionals` p JOIN `users` u ON u.id = p.user_id SET p.display_name = u.full_name WHERE p.display_name IS NULL',
     );
@@ -41,15 +43,21 @@ export class AccountlessProfessionalsAndFeedback1793307000000 implements Migrati
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    const [{ count: feedbackCount }] = await queryRunner.query('SELECT COUNT(*) AS count FROM `customer_feedback`');
+    const [{ count: feedbackCount }] = await queryRunner.query(
+      'SELECT COUNT(*) AS count FROM `customer_feedback`',
+    );
     const [{ count: unlinkedProfessionalCount }] = await queryRunner.query(
       'SELECT COUNT(*) AS count FROM `professionals` WHERE `user_id` IS NULL',
     );
     if (Number(feedbackCount) > 0 || Number(unlinkedProfessionalCount) > 0) {
-      throw new Error('Rollback refused: feedback or accountless professional records would be lost.');
+      throw new Error(
+        'Rollback refused: feedback or accountless professional records would be lost.',
+      );
     }
     await queryRunner.query('DROP TABLE `customer_feedback`');
-    await queryRunner.query('ALTER TABLE `professionals` MODIFY COLUMN `user_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL');
+    await queryRunner.query(
+      'ALTER TABLE `professionals` MODIFY COLUMN `user_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL',
+    );
     await queryRunner.query('ALTER TABLE `professionals` DROP COLUMN `display_name`');
   }
 }

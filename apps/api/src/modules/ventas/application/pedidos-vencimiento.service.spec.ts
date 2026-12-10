@@ -40,14 +40,18 @@ describe('PedidosVencimientoService', () => {
   });
 
   it('es idempotente y libera una reserva logica sin tocar stock ni movimientos', async () => {
-    dataSource.query.mockResolvedValueOnce({ affectedRows: 2 }).mockResolvedValueOnce({ affectedRows: 0 });
+    dataSource.query
+      .mockResolvedValueOnce({ affectedRows: 2 })
+      .mockResolvedValueOnce({ affectedRows: 0 });
 
     await service.expireOverdueOrders();
     await service.expireOverdueOrders();
 
     expect(dataSource.query).toHaveBeenCalledTimes(2);
     expect(dataSource.query.mock.calls[0][0]).toBe(dataSource.query.mock.calls[1][0]);
-    expect(dataSource.query.mock.calls[0][0]).not.toMatch(/UPDATE\\s+(products|sale_items|inventory_movements)/i);
+    expect(dataSource.query.mock.calls[0][0]).not.toMatch(
+      /UPDATE\\s+(products|sale_items|inventory_movements)/i,
+    );
   });
 
   it('recupera al iniciar y ejecuta ciclos periodicos mientras la API esta activa', async () => {

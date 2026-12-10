@@ -14,13 +14,11 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -37,20 +35,32 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Test
-        run: pnpm test
+      - name: API unit tests
+        run: pnpm --filter @barbers/api test:unit
+
+      - name: Web unit tests
+        run: pnpm --filter @barbers/web test
 
   e2e:
     runs-on: ubuntu-latest
     needs: ci
+    env:
+      MYSQL_ROOT_PASSWORD: ci-only-root-password
+      MYSQL_DATABASE: barbers_camila_ci_test
+      MYSQL_USER: barbers_ci
+      MYSQL_PASSWORD: ci-only-db-password
+      DB_NAME: barbers_camila_ci_test
+      DB_USER: barbers_ci
+      DB_PASSWORD: ci-only-db-password
+      DB_PORT: 3306
+      WEB_ORIGIN: http://localhost:8080
+      UPLOADS_DIR: ${{ github.workspace }}/.ci-uploads
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -61,8 +71,33 @@ jobs:
       - name: Instalar navegadores Playwright
         run: pnpm --filter @barbers/e2e exec playwright install --with-deps chromium
 
-      - name: Servicios (docker compose)
-        run: docker compose -f infrastructure/docker/docker-compose.yml up -d --build
+      - name: Iniciar MySQL efímero para E2E
+        run: |
+          mkdir -p "$UPLOADS_DIR"
+          docker compose \
+            -f infrastructure/docker/docker-compose.yml \
+            -f infrastructure/docker/docker-compose.ci.yml \
+            up -d --wait mysql
+
+      - name: Migrar la base de datos efímera
+        run: pnpm --filter @barbers/api migration:run
+        env:
+          NODE_ENV: test
+          DB_HOST: 127.0.0.1
+
+      - name: Iniciar API y web
+        run: docker compose -f infrastructure/docker/docker-compose.yml -f infrastructure/docker/docker-compose.ci.yml up -d --build --wait api web
+
+      - name: Esperar disponibilidad de API y web
+        run: |
+          for attempt in {1..60}; do
+            if curl --fail --silent http://localhost:3000/api/publico/servicios >/dev/null && curl --fail --silent http://localhost:8080/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f infrastructure/docker/docker-compose.yml -f infrastructure/docker/docker-compose.ci.yml logs
+          exit 1
 
       - name: Tests E2E
         run: pnpm test:e2e
@@ -71,12 +106,16 @@ jobs:
 
       - name: Logs en fallo
         if: failure()
-        run: docker compose -f infrastructure/docker/docker-compose.yml logs
+        run: docker compose -f infrastructure/docker/docker-compose.yml -f infrastructure/docker/docker-compose.ci.yml logs
 
       - name: Subir reporte Playwright
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-report
           path: e2e/playwright-report
           retention-days: 7
+
+      - name: Limpiar servicios y volumen E2E
+        if: always()
+        run: docker compose -f infrastructure/docker/docker-compose.yml -f infrastructure/docker/docker-compose.ci.yml down --volumes --remove-orphans

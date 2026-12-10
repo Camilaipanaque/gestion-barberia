@@ -10,7 +10,9 @@ async function bootstrap(): Promise<void> {
   const prefix = process.env.API_PREFIX ?? 'api';
   app.setGlobalPrefix(prefix);
   app.enableCors({ origin: process.env.WEB_ORIGIN?.split(',') ?? false });
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
+  );
   await app.listen(Number(process.env.API_PORT ?? 3000), '0.0.0.0');
 }
 

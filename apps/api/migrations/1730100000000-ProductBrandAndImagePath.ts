@@ -5,7 +5,9 @@ export class ProductBrandAndImagePath1730100000000 implements MigrationInterface
 
   async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query('ALTER TABLE products ADD COLUMN brand VARCHAR(120) NULL AFTER name');
-    await queryRunner.query('ALTER TABLE products ADD COLUMN image_path VARCHAR(255) NULL AFTER description');
+    await queryRunner.query(
+      'ALTER TABLE products ADD COLUMN image_path VARCHAR(255) NULL AFTER description',
+    );
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {

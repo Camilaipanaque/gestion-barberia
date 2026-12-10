@@ -9,7 +9,10 @@ import { CustomerFeedbackEntity } from './infrastructure/persistence/customer-fe
 import { CustomerFeedbackController } from './interface/http/customer-feedback.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([CustomerFeedbackEntity, ClienteEntity, UserEntity, AuditoriaEntity]), IdentidadModule],
+  imports: [
+    TypeOrmModule.forFeature([CustomerFeedbackEntity, ClienteEntity, UserEntity, AuditoriaEntity]),
+    IdentidadModule,
+  ],
   controllers: [CustomerFeedbackController],
   providers: [CustomerFeedbackService],
 })

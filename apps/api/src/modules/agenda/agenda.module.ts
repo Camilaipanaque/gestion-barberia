@@ -29,7 +29,12 @@ import { CatalogoPublicoController } from './interface/http/catalogo-publico.con
     ]),
     IdentidadModule,
   ],
-  controllers: [ServiciosController, ProfesionalesController, CitasController, CatalogoPublicoController],
+  controllers: [
+    ServiciosController,
+    ProfesionalesController,
+    CitasController,
+    CatalogoPublicoController,
+  ],
   providers: [ServiciosService, ProfesionalesService, CitasService],
   exports: [ServiciosService, ProfesionalesService],
 })

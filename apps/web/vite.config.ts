@@ -25,7 +25,11 @@ export default defineConfig({
     include: ['tests/**/*.spec.{ts,tsx}', 'src/**/*.spec.{ts,tsx}'],
     coverage: {
       provider: 'v8',
-      include: ['src/app/customer-landing.tsx', 'src/app/inventory-app.tsx', 'src/app/modules-app.tsx'],
+      include: [
+        'src/app/customer-landing.tsx',
+        'src/app/inventory-app.tsx',
+        'src/app/modules-app.tsx',
+      ],
       reporter: ['text', 'json', 'html', 'lcov'],
       reportsDirectory: '../../apps/coverage/vitest_2026-12-10_final',
     },

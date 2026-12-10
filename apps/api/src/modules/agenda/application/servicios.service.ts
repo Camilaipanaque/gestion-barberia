@@ -135,23 +135,33 @@ export class ServiciosService implements OnModuleInit {
 
   async eliminar(id: string): Promise<{ eliminado: true }> {
     // Lock and inspect history inside the same transaction; preserve existing relations.
-    return this.servicios.manager.transaction(async manager => {
+    return this.servicios.manager.transaction(async (manager) => {
       const repo = manager.getRepository(ServicioEntity);
-      const servicio = await repo.findOne({where:{id},lock:{mode:'pessimistic_write'}});
+      const servicio = await repo.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
       if (!servicio) throw new NotFoundException('No se encontró el servicio.');
-      const appointments = await manager.query('SELECT id FROM appointments WHERE service_id = ? LIMIT 1',[id]);
-      const sales = await manager.query('SELECT id FROM sale_items WHERE service_id = ? LIMIT 1',[id]);
+      const appointments = await manager.query(
+        'SELECT id FROM appointments WHERE service_id = ? LIMIT 1',
+        [id],
+      );
+      const sales = await manager.query('SELECT id FROM sale_items WHERE service_id = ? LIMIT 1', [
+        id,
+      ]);
       if (appointments.length || sales.length) {
-        throw new ConflictException('Este servicio tiene citas o ventas asociadas. Desactívalo para conservar su historial.');
+        throw new ConflictException(
+          'Este servicio tiene citas o ventas asociadas. Desactívalo para conservar su historial.',
+        );
       }
       try {
         await repo.delete(id);
       } catch (error) {
-        const code = (error as {driverError?: {code?: string}}).driverError?.code;
-        if (code === 'ER_ROW_IS_REFERENCED_2') throw new ConflictException('Este servicio tiene registros asociados. Desactívalo en lugar de eliminarlo.');
+        const code = (error as { driverError?: { code?: string } }).driverError?.code;
+        if (code === 'ER_ROW_IS_REFERENCED_2')
+          throw new ConflictException(
+            'Este servicio tiene registros asociados. Desactívalo en lugar de eliminarlo.',
+          );
         throw error;
       }
-      return {eliminado:true as const};
+      return { eliminado: true as const };
     });
   }
 

@@ -1,18 +1,33 @@
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
-import { UserEntity } from '../../../identidad/infrastructure/persistence/user.entity';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { ProfesionalEntity } from './profesional.entity';
 
 export type TurnoExcepcion = { inicio: string; fin: string };
 export type DiaExcepcionHorario = { diaSemana: number; cerrado: boolean; turnos: TurnoExcepcion[] };
 
 @Entity({ name: 'professional_schedule_exceptions' })
-@Index('idx_schedule_exception_professional_active_dates', ['profesional', 'activo', 'desde', 'hasta'])
+@Index('idx_schedule_exception_professional_active_dates', [
+  'profesional',
+  'activo',
+  'desde',
+  'hasta',
+])
 export class ExcepcionHorarioProfesionalEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
   @ManyToOne(() => ProfesionalEntity, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'professional_id', foreignKeyConstraintName: 'fk_schedule_exception_professional' })
+  @JoinColumn({
+    name: 'professional_id',
+    foreignKeyConstraintName: 'fk_schedule_exception_professional',
+  })
   profesional!: ProfesionalEntity;
 
   @Column({ name: 'created_by_user_id', type: 'char', length: 36 })

@@ -13,7 +13,9 @@ test.describe('Flujos de interfaz de Barbers Camila', () => {
     await expect(page.getByText('Tu venta está vacía')).toBeVisible();
   });
 
-  test('permite registrar una ficha profesional desde la pantalla de administración', async ({ page }) => {
+  test('permite registrar una ficha profesional desde la pantalla de administración', async ({
+    page,
+  }) => {
     const saved: Array<{ url: string; body: unknown }> = [];
     await mockProfessionalApi(page, saved);
     await page.goto('/profesionales');
@@ -32,7 +34,9 @@ test.describe('Flujos de interfaz de Barbers Camila', () => {
     });
   });
 
-  test('permite agregar un turno y guardar el horario semanal de un profesional', async ({ page }) => {
+  test('permite agregar un turno y guardar el horario semanal de un profesional', async ({
+    page,
+  }) => {
     const saved: Array<{ url: string; body: unknown }> = [];
     await mockProfessionalApi(page, saved);
     await page.goto('/profesionales');
@@ -72,17 +76,22 @@ async function mockProfessionalApi(
     if (url.pathname === '/api/identidad/perfil') {
       result = { id: 'admin-test-id', email: 'admin.test@barbers.local', role: 'admin' };
     } else if (url.pathname === '/api/profesionales' && method === 'GET') {
-      result = [{
-        id: 'professional-test-id',
-        usuario: { fullName: 'Camila Test' },
-        especialidad: 'Barbería',
-        descripcion: '',
-        activo: true,
-        servicios: [],
-      }];
+      result = [
+        {
+          id: 'professional-test-id',
+          usuario: { fullName: 'Camila Test' },
+          especialidad: 'Barbería',
+          descripcion: '',
+          activo: true,
+          servicios: [],
+        },
+      ];
     } else if (url.pathname === '/api/servicios') {
       result = { items: [] };
-    } else if (url.pathname === '/api/profesionales/professional-test-id/horarios' && method === 'GET') {
+    } else if (
+      url.pathname === '/api/profesionales/professional-test-id/horarios' &&
+      method === 'GET'
+    ) {
       result = [{ diaSemana: 1, inicio: '09:00:00', fin: '17:00:00' }];
     } else if (
       (url.pathname === '/api/profesionales' && method === 'POST') ||
@@ -92,6 +101,10 @@ async function mockProfessionalApi(
       result = { id: 'professional-test-id' };
     }
 
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(result) });
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(result),
+    });
   });
 }

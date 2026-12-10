@@ -13,10 +13,21 @@ import { limaDate, limaDateTime } from './business-time';
 
 describe('[Component:Agenda][Core][Fast] CitasService', () => {
   const citaBuilder = {
-    where: jest.fn(), andWhere: jest.fn(), getOne: jest.fn(), leftJoinAndSelect: jest.fn(), orderBy: jest.fn(), skip: jest.fn(), take: jest.fn(),
+    where: jest.fn(),
+    andWhere: jest.fn(),
+    getOne: jest.fn(),
+    leftJoinAndSelect: jest.fn(),
+    orderBy: jest.fn(),
+    skip: jest.fn(),
+    take: jest.fn(),
     getManyAndCount: jest.fn(),
   };
-  const asignacionBuilder = { select: jest.fn(), from: jest.fn(), where: jest.fn(), getRawOne: jest.fn() };
+  const asignacionBuilder = {
+    select: jest.fn(),
+    from: jest.fn(),
+    where: jest.fn(),
+    getRawOne: jest.fn(),
+  };
   const citasRepo = { createQueryBuilder: jest.fn(), findOne: jest.fn(), save: jest.fn() };
   const profesionalRepo = { findOne: jest.fn() };
   const clienteRepo = { findOne: jest.fn() };
@@ -110,24 +121,28 @@ describe('[Component:Agenda][Core][Fast] CitasService', () => {
   it('rechaza una cita cuyo servicio no está asignado al profesional', async () => {
     asignacionBuilder.getRawOne.mockResolvedValue(null);
 
-    await expect(service.crear({
-      clienteId: 'client-1',
-      profesionalId: 'professional-1',
-      servicioId: 'service-1',
-      fechaHora,
-    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.crear({
+        clienteId: 'client-1',
+        profesionalId: 'professional-1',
+        servicioId: 'service-1',
+        fechaHora,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(appointmentManagerRepo.save).not.toHaveBeenCalled();
   });
 
   it('rechaza un intervalo que se superpone con otra cita no cancelada', async () => {
     citaBuilder.getOne.mockResolvedValue({ id: 'other-appointment' });
 
-    await expect(service.crear({
-      clienteId: 'client-1',
-      profesionalId: 'professional-1',
-      servicioId: 'service-1',
-      fechaHora,
-    })).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.crear({
+        clienteId: 'client-1',
+        profesionalId: 'professional-1',
+        servicioId: 'service-1',
+        fechaHora,
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(appointmentManagerRepo.save).not.toHaveBeenCalled();
   });
 
@@ -139,12 +154,14 @@ describe('[Component:Agenda][Core][Fast] CitasService', () => {
     const date = tuesday.toISOString().slice(0, 10);
     const fechaMartes = limaDateTime(date, '10:00').toISOString();
 
-    await expect(service.crear({
-      clienteId: 'client-1',
-      profesionalId: 'professional-1',
-      servicioId: 'service-1',
-      fechaHora: fechaMartes,
-    })).rejects.toThrow('Los martes permanecen cerrados');
+    await expect(
+      service.crear({
+        clienteId: 'client-1',
+        profesionalId: 'professional-1',
+        servicioId: 'service-1',
+        fechaHora: fechaMartes,
+      }),
+    ).rejects.toThrow('Los martes permanecen cerrados');
     expect(appointmentManagerRepo.save).not.toHaveBeenCalled();
   });
 
@@ -154,14 +171,18 @@ describe('[Component:Agenda][Core][Fast] CitasService', () => {
       { user: { id: 'admin-1', role: UserRole.ADMIN } } as never,
     );
 
-    expect(citaBuilder.andWhere).toHaveBeenCalledWith('cita.inicio > :ahora', { ahora: expect.any(Date) });
+    expect(citaBuilder.andWhere).toHaveBeenCalledWith('cita.inicio > :ahora', {
+      ahora: expect.any(Date),
+    });
 
     citaBuilder.andWhere.mockClear();
-    await service.listar(
-      { estado: EstadoCita.PENDING, pagina: 1, limite: 20 },
-      { user: { id: 'admin-1', role: UserRole.ADMIN } } as never,
-    );
+    await service.listar({ estado: EstadoCita.PENDING, pagina: 1, limite: 20 }, {
+      user: { id: 'admin-1', role: UserRole.ADMIN },
+    } as never);
 
-    expect(citaBuilder.andWhere).not.toHaveBeenCalledWith('cita.inicio > :ahora', expect.anything());
+    expect(citaBuilder.andWhere).not.toHaveBeenCalledWith(
+      'cita.inicio > :ahora',
+      expect.anything(),
+    );
   });
 });

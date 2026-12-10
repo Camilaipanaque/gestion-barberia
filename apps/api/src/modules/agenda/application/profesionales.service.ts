@@ -6,7 +6,17 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash } from 'node:crypto';
-import { DataSource, EntityManager, In, LessThan, LessThanOrEqual, MoreThan, MoreThanOrEqual, Not, Repository } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  In,
+  LessThan,
+  LessThanOrEqual,
+  MoreThan,
+  MoreThanOrEqual,
+  Not,
+  Repository,
+} from 'typeorm';
 import { ServicioEntity } from '../infrastructure/persistence/servicio.entity';
 import { BloqueoProfesionalEntity } from '../infrastructure/persistence/bloqueo-profesional.entity';
 import { CitaEntity } from '../infrastructure/persistence/cita.entity';
@@ -15,15 +25,36 @@ import { HorarioProfesionalEntity } from '../infrastructure/persistence/horario-
 import { ProfesionalEntity } from '../infrastructure/persistence/profesional.entity';
 import { ActualizarProfesionalDto } from '../interface/http/dto/actualizar-profesional.dto';
 import { AsignarServiciosDto } from '../interface/http/dto/asignar-servicios.dto';
-import { ConfigurarHorariosDto, PrevisualizarHorariosDto } from '../interface/http/dto/configurar-horarios.dto';
+import {
+  ConfigurarHorariosDto,
+  PrevisualizarHorariosDto,
+} from '../interface/http/dto/configurar-horarios.dto';
 import { CrearNoDisponibilidadDto } from '../interface/http/dto/crear-no-disponibilidad.dto';
 import { CrearProfesionalDto } from '../interface/http/dto/crear-profesional.dto';
 import { ConsultaDisponibilidadDto } from '../interface/http/dto/consulta-disponibilidad.dto';
-import { AplicarExcepcionHorarioDto, ExcepcionHorarioDto } from '../interface/http/dto/excepcion-horario.dto';
-import { DiaExcepcionHorario, ExcepcionHorarioProfesionalEntity } from '../infrastructure/persistence/excepcion-horario-profesional.entity';
-import { limaDate, limaDateTime, limaMinute, minutesOfDayTime, weekdayForDate } from './business-time';
+import {
+  AplicarExcepcionHorarioDto,
+  ExcepcionHorarioDto,
+} from '../interface/http/dto/excepcion-horario.dto';
+import {
+  DiaExcepcionHorario,
+  ExcepcionHorarioProfesionalEntity,
+} from '../infrastructure/persistence/excepcion-horario-profesional.entity';
+import {
+  limaDate,
+  limaDateTime,
+  limaMinute,
+  minutesOfDayTime,
+  weekdayForDate,
+} from './business-time';
 
-type CitaAfectadaHorario = { id: string; fechaHora: string; fechaFin: string; servicio: string; estado: string };
+type CitaAfectadaHorario = {
+  id: string;
+  fechaHora: string;
+  fechaFin: string;
+  servicio: string;
+  estado: string;
+};
 type PreviewHorario = { citasAfectadas: CitaAfectadaHorario[]; tokenConfirmacion: string };
 
 @Injectable()
@@ -44,7 +75,8 @@ export class ProfesionalesService {
 
   async crear(input: CrearProfesionalDto): Promise<ProfesionalEntity> {
     const nombre = input.nombre.trim();
-    if (await this.profesionales.findOne({ where: { nombre } })) throw new ConflictException('Ya existe un profesional con ese nombre.');
+    if (await this.profesionales.findOne({ where: { nombre } }))
+      throw new ConflictException('Ya existe un profesional con ese nombre.');
     return this.profesionales.save(
       this.profesionales.create({
         usuario: null,
@@ -81,27 +113,39 @@ export class ProfesionalesService {
     const profesional = await this.obtener(id, true);
     if (input.activo === false && profesional.activo) {
       const futureAppointments = await this.citas.count({
-        where: { profesional: { id }, inicio: MoreThan(new Date()), estado: In([EstadoCita.PENDING, EstadoCita.CONFIRMED]) },
+        where: {
+          profesional: { id },
+          inicio: MoreThan(new Date()),
+          estado: In([EstadoCita.PENDING, EstadoCita.CONFIRMED]),
+        },
       });
       if (futureAppointments > 0 && input.confirmarDesactivacion !== true) {
-        throw new ConflictException(`El profesional tiene ${futureAppointments} cita(s) futura(s). Confirma la desactivación después de revisarlas.`);
+        throw new ConflictException(
+          `El profesional tiene ${futureAppointments} cita(s) futura(s). Confirma la desactivación después de revisarlas.`,
+        );
       }
     }
     if (input.nombre !== undefined) {
       const nombre = input.nombre.trim();
       const duplicate = await this.profesionales.findOne({ where: { nombre } });
-      if (duplicate && duplicate.id !== id) throw new ConflictException('Ya existe un profesional con ese nombre.');
+      if (duplicate && duplicate.id !== id)
+        throw new ConflictException('Ya existe un profesional con ese nombre.');
       profesional.nombre = nombre;
     }
-    if (input.especialidad !== undefined) profesional.especialidad = input.especialidad?.trim() || null;
-    if (input.descripcion !== undefined) profesional.descripcion = input.descripcion?.trim() || null;
+    if (input.especialidad !== undefined)
+      profesional.especialidad = input.especialidad?.trim() || null;
+    if (input.descripcion !== undefined)
+      profesional.descripcion = input.descripcion?.trim() || null;
     if (input.activo !== undefined) profesional.activo = input.activo;
     return this.profesionales.save(profesional);
   }
 
   async listarHorarios(id: string): Promise<HorarioProfesionalEntity[]> {
     await this.obtener(id, true);
-    return this.horarios.find({ where: { profesional: { id } }, order: { diaSemana: 'ASC', inicio: 'ASC' } });
+    return this.horarios.find({
+      where: { profesional: { id } },
+      order: { diaSemana: 'ASC', inicio: 'ASC' },
+    });
   }
 
   private validarHorariosSemanales(input: PrevisualizarHorariosDto['horarios']) {
@@ -110,8 +154,12 @@ export class ProfesionalesService {
     );
     for (let i = 0; i < ordenados.length; i += 1) {
       const actual = ordenados[i]!;
-      if (actual.diaSemana === 2) throw new BadRequestException('Los martes permanecen cerrados y no se pueden habilitar.');
-      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(actual.inicio) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(actual.fin)) {
+      if (actual.diaSemana === 2)
+        throw new BadRequestException('Los martes permanecen cerrados y no se pueden habilitar.');
+      if (
+        !/^([01]\d|2[0-3]):[0-5]\d$/.test(actual.inicio) ||
+        !/^([01]\d|2[0-3]):[0-5]\d$/.test(actual.fin)
+      ) {
         throw new BadRequestException('Cada turno debe usar horas válidas de America/Lima.');
       }
       if (actual.inicio >= actual.fin) {
@@ -132,11 +180,14 @@ export class ProfesionalesService {
     bloquearCitas = false,
   ): Promise<PreviewHorario> {
     const ahora = new Date();
-    const builder = manager.getRepository(CitaEntity)
+    const builder = manager
+      .getRepository(CitaEntity)
       .createQueryBuilder('cita')
       .where('cita.professional_id = :id', { id })
       .andWhere('cita.starts_at > :ahora', { ahora })
-      .andWhere('cita.status IN (:...estados)', { estados: [EstadoCita.PENDING, EstadoCita.CONFIRMED] })
+      .andWhere('cita.status IN (:...estados)', {
+        estados: [EstadoCita.PENDING, EstadoCita.CONFIRMED],
+      })
       .orderBy('cita.starts_at', 'ASC');
     if (bloquearCitas) builder.setLock('pessimistic_write');
     const [citas, excepciones, horarioActual] = await Promise.all([
@@ -164,8 +215,9 @@ export class ProfesionalesService {
         undefined,
         horariosPropuestos,
       );
-      const cabe = intervalos.some((intervalo) =>
-        inicio >= minutesOfDayTime(intervalo.inicio) && fin <= minutesOfDayTime(intervalo.fin),
+      const cabe = intervalos.some(
+        (intervalo) =>
+          inicio >= minutesOfDayTime(intervalo.inicio) && fin <= minutesOfDayTime(intervalo.fin),
       );
       if (!cabe) {
         citasAfectadas.push({
@@ -197,7 +249,11 @@ export class ProfesionalesService {
         {
           profesionalId: id,
           horarios: horariosPropuestos,
-          horarioActual: horarioActual.map(({ diaSemana, inicio, fin }) => ({ diaSemana, inicio, fin })),
+          horarioActual: horarioActual.map(({ diaSemana, inicio, fin }) => ({
+            diaSemana,
+            inicio,
+            fin,
+          })),
           excepciones: snapshotExcepciones,
         },
         citasAfectadas,
@@ -206,9 +262,13 @@ export class ProfesionalesService {
     };
   }
 
-  async previsualizarHorarios(id: string, input: PrevisualizarHorariosDto): Promise<PreviewHorario> {
+  async previsualizarHorarios(
+    id: string,
+    input: PrevisualizarHorariosDto,
+  ): Promise<PreviewHorario> {
     const profesional = await this.obtener(id, true);
-    if (!profesional.activo) throw new BadRequestException('No se pueden configurar horarios a un profesional inactivo.');
+    if (!profesional.activo)
+      throw new BadRequestException('No se pueden configurar horarios a un profesional inactivo.');
     const ordenados = this.validarHorariosSemanales(input.horarios);
     return this.dataSource.transaction((manager) =>
       this.previsualizarCambioHorarioSemanal(manager, id, ordenados),
@@ -231,16 +291,23 @@ export class ProfesionalesService {
   async contarCitasFuturas(id: string): Promise<{ total: number }> {
     await this.obtener(id, true);
     const total = await this.citas.count({
-      where: { profesional: { id }, inicio: MoreThan(new Date()), estado: In([EstadoCita.PENDING, EstadoCita.CONFIRMED]) },
+      where: {
+        profesional: { id },
+        inicio: MoreThan(new Date()),
+        estado: In([EstadoCita.PENDING, EstadoCita.CONFIRMED]),
+      },
     });
     return { total };
   }
 
   async asignarServicios(id: string, input: AsignarServiciosDto): Promise<ProfesionalEntity> {
     const profesional = await this.obtener(id, true);
-    if (!profesional.activo) throw new BadRequestException('No se pueden asignar servicios a un profesional inactivo.');
+    if (!profesional.activo)
+      throw new BadRequestException('No se pueden asignar servicios a un profesional inactivo.');
     const servicios = input.servicioIds.length
-      ? await this.servicios.findBy(input.servicioIds.map((servicioId) => ({ id: servicioId, activo: true })))
+      ? await this.servicios.findBy(
+          input.servicioIds.map((servicioId) => ({ id: servicioId, activo: true })),
+        )
       : [];
     if (servicios.length !== input.servicioIds.length) {
       throw new BadRequestException('Todos los servicios deben existir y estar activos.');
@@ -260,14 +327,20 @@ export class ProfesionalesService {
       const preview = await this.previsualizarCambioHorarioSemanal(manager, id, ordenados, true);
       if (input.tokenConfirmacion !== preview.tokenConfirmacion) {
         throw new ConflictException({
-          message: 'La agenda o las excepciones cambiaron desde la vista previa. Revisa nuevamente las citas afectadas antes de guardar.',
+          message:
+            'La agenda o las excepciones cambiaron desde la vista previa. Revisa nuevamente las citas afectadas antes de guardar.',
           citasAfectadas: preview.citasAfectadas,
         });
       }
       const repository = manager.getRepository(HorarioProfesionalEntity);
       await repository.delete({ profesional: { id } });
       const filas = ordenados.map((horario) =>
-        repository.create({ profesional, diaSemana: horario.diaSemana, inicio: horario.inicio, fin: horario.fin }),
+        repository.create({
+          profesional,
+          diaSemana: horario.diaSemana,
+          inicio: horario.inicio,
+          fin: horario.fin,
+        }),
       );
       return repository.save(filas);
     });
@@ -293,11 +366,14 @@ export class ProfesionalesService {
       return parsed.toISOString().slice(0, 10) === value;
     };
     if (!fechaValida(input.desde) || !fechaValida(input.hasta) || input.desde > input.hasta) {
-      throw new BadRequestException('Indica un rango de fechas válido en la zona horaria America/Lima.');
+      throw new BadRequestException(
+        'Indica un rango de fechas válido en la zona horaria America/Lima.',
+      );
     }
     const vistos = new Set<number>();
     const horarios: DiaExcepcionHorario[] = input.horarios.map((day) => {
-      if (vistos.has(day.diaSemana)) throw new BadRequestException('No repitas días en la excepción de horario.');
+      if (vistos.has(day.diaSemana))
+        throw new BadRequestException('No repitas días en la excepción de horario.');
       vistos.add(day.diaSemana);
       const turnos = [...(day.turnos ?? [])]
         .map(({ inicio, fin }) => ({ inicio, fin }))
@@ -313,10 +389,14 @@ export class ProfesionalesService {
       }
       for (let i = 0; i < turnos.length; i += 1) {
         const turno = turnos[i]!;
-        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(turno.inicio) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(turno.fin)) {
+        if (
+          !/^([01]\d|2[0-3]):[0-5]\d$/.test(turno.inicio) ||
+          !/^([01]\d|2[0-3]):[0-5]\d$/.test(turno.fin)
+        ) {
           throw new BadRequestException('Cada turno debe usar horas válidas de America/Lima.');
         }
-        if (turno.inicio >= turno.fin) throw new BadRequestException('La hora de inicio debe ser anterior a la hora de fin.');
+        if (turno.inicio >= turno.fin)
+          throw new BadRequestException('La hora de inicio debe ser anterior a la hora de fin.');
         if (i > 0 && turnos[i - 1]!.fin > turno.inicio) {
           throw new BadRequestException('Los turnos de un mismo día no pueden superponerse.');
         }
@@ -325,9 +405,14 @@ export class ProfesionalesService {
     });
     if (input.desde === input.hasta) {
       const dateWeekday = weekdayForDate(input.desde);
-      if (dateWeekday === 2) throw new BadRequestException('El martes permanece cerrado permanentemente y no admite excepciones.');
+      if (dateWeekday === 2)
+        throw new BadRequestException(
+          'El martes permanece cerrado permanentemente y no admite excepciones.',
+        );
       if (horarios.some((day) => day.diaSemana !== dateWeekday)) {
-        throw new BadRequestException('Una excepción para una fecha solo puede configurar el día de esa fecha.');
+        throw new BadRequestException(
+          'Una excepción para una fecha solo puede configurar el día de esa fecha.',
+        );
       }
     }
     return { desde: input.desde, hasta: input.hasta, motivo: input.motivo.trim(), horarios };
@@ -340,7 +425,12 @@ export class ProfesionalesService {
     manager: EntityManager = this.dataSource.manager,
   ): Promise<ExcepcionHorarioProfesionalEntity[]> {
     return manager.getRepository(ExcepcionHorarioProfesionalEntity).find({
-      where: { profesional: { id }, activo: true, desde: LessThanOrEqual(hasta), hasta: MoreThanOrEqual(desde) },
+      where: {
+        profesional: { id },
+        activo: true,
+        desde: LessThanOrEqual(hasta),
+        hasta: MoreThanOrEqual(desde),
+      },
     });
   }
 
@@ -359,12 +449,19 @@ export class ProfesionalesService {
       return desde <= item.hasta && hasta >= item.desde;
     });
     if (conflicto) {
-      throw new ConflictException('Ya existe un cambio de horario activo que se superpone en este rango. Restaura o ajusta ese cambio primero.');
+      throw new ConflictException(
+        'Ya existe un cambio de horario activo que se superpone en este rango. Restaura o ajusta ese cambio primero.',
+      );
     }
   }
 
-  private async obtenerExcepcion(id: string, excepcionId: string): Promise<ExcepcionHorarioProfesionalEntity> {
-    const excepcion = await this.excepciones.findOne({ where: { id: excepcionId, profesional: { id }, activo: true } });
+  private async obtenerExcepcion(
+    id: string,
+    excepcionId: string,
+  ): Promise<ExcepcionHorarioProfesionalEntity> {
+    const excepcion = await this.excepciones.findOne({
+      where: { id: excepcionId, profesional: { id }, activo: true },
+    });
     if (!excepcion) throw new NotFoundException('No se encontró el cambio de horario activo.');
     return excepcion;
   }
@@ -378,16 +475,28 @@ export class ProfesionalesService {
     excluirExcepcionId?: string,
     excepcionesExistentes?: ExcepcionHorarioProfesionalEntity[],
   ): Promise<CitaAfectadaHorario[]> {
-    const current = excepcionesExistentes ?? await this.listarExcepcionesParaRango(id, desde, hasta, manager);
+    const current =
+      excepcionesExistentes ?? (await this.listarExcepcionesParaRango(id, desde, hasta, manager));
     const propuesta = horariosPropuestos
-      ? [{ id: '__propuesta__', desde, hasta, activo: true, horarios: horariosPropuestos } as ExcepcionHorarioProfesionalEntity]
+      ? [
+          {
+            id: '__propuesta__',
+            desde,
+            hasta,
+            activo: true,
+            horarios: horariosPropuestos,
+          } as ExcepcionHorarioProfesionalEntity,
+        ]
       : [];
     const excepciones = [...current, ...propuesta];
-    const citas = await manager.getRepository(CitaEntity)
+    const citas = await manager
+      .getRepository(CitaEntity)
       .createQueryBuilder('cita')
       .where('cita.professional_id = :id', { id })
       .andWhere('DATE(cita.starts_at) BETWEEN :desde AND :hasta', { desde, hasta })
-      .andWhere('cita.status IN (:...estados)', { estados: [EstadoCita.PENDING, EstadoCita.CONFIRMED] })
+      .andWhere('cita.status IN (:...estados)', {
+        estados: [EstadoCita.PENDING, EstadoCita.CONFIRMED],
+      })
       .orderBy('cita.starts_at', 'ASC')
       .getMany();
     const afectadas: CitaAfectadaHorario[] = [];
@@ -395,9 +504,16 @@ export class ProfesionalesService {
       const fecha = limaDate(cita.inicio);
       const inicio = limaMinute(cita.inicio);
       const fin = limaDate(cita.fin) === fecha ? limaMinute(cita.fin) : 1440;
-      const intervalos = await this.obtenerHorariosEfectivos(id, fecha, manager, excepciones, excluirExcepcionId);
-      const cabe = intervalos.some((intervalo) =>
-        inicio >= minutesOfDayTime(intervalo.inicio) && fin <= minutesOfDayTime(intervalo.fin),
+      const intervalos = await this.obtenerHorariosEfectivos(
+        id,
+        fecha,
+        manager,
+        excepciones,
+        excluirExcepcionId,
+      );
+      const cabe = intervalos.some(
+        (intervalo) =>
+          inicio >= minutesOfDayTime(intervalo.inicio) && fin <= minutesOfDayTime(intervalo.fin),
       );
       if (!cabe) {
         afectadas.push({
@@ -417,11 +533,19 @@ export class ProfesionalesService {
     citas: CitaAfectadaHorario[],
     snapshotAgenda: CitaAfectadaHorario[] = citas,
   ): string {
-    const agenda = snapshotAgenda.map(({ id, fechaHora, fechaFin, estado }) => ({ id, fechaHora, fechaFin, estado }));
+    const agenda = snapshotAgenda.map(({ id, fechaHora, fechaFin, estado }) => ({
+      id,
+      fechaHora,
+      fechaFin,
+      estado,
+    }));
     return createHash('sha256').update(JSON.stringify({ payload, agenda })).digest('hex');
   }
 
-  async previsualizarExcepcionHorario(id: string, input: ExcepcionHorarioDto): Promise<PreviewHorario> {
+  async previsualizarExcepcionHorario(
+    id: string,
+    input: ExcepcionHorarioDto,
+  ): Promise<PreviewHorario> {
     const profesional = await this.obtener(id);
     const normalized = this.validarExcepcion(input);
     const candidate = {
@@ -432,8 +556,18 @@ export class ProfesionalesService {
       horarios: normalized.horarios,
     } as ExcepcionHorarioProfesionalEntity;
     return this.dataSource.transaction(async (manager) => {
-      await this.validarSolapamientoExcepcion(manager, profesional.id, normalized.desde, normalized.hasta);
-      const currentExceptions = await this.listarExcepcionesParaRango(id, normalized.desde, normalized.hasta, manager);
+      await this.validarSolapamientoExcepcion(
+        manager,
+        profesional.id,
+        normalized.desde,
+        normalized.hasta,
+      );
+      const currentExceptions = await this.listarExcepcionesParaRango(
+        id,
+        normalized.desde,
+        normalized.hasta,
+        manager,
+      );
       const citasAfectadas = await this.citasAfectadasPorCambio(
         manager,
         profesional.id,
@@ -463,7 +597,12 @@ export class ProfesionalesService {
       });
       if (!profesional) throw new NotFoundException('No se encontró el profesional activo.');
       await this.validarSolapamientoExcepcion(manager, id, normalized.desde, normalized.hasta);
-      const currentExceptions = await this.listarExcepcionesParaRango(id, normalized.desde, normalized.hasta, manager);
+      const currentExceptions = await this.listarExcepcionesParaRango(
+        id,
+        normalized.desde,
+        normalized.hasta,
+        manager,
+      );
       const candidate = {
         id: '__preview__',
         desde: normalized.desde,
@@ -482,20 +621,23 @@ export class ProfesionalesService {
       );
       if (input.tokenConfirmacion !== this.tokenDeConfirmacion(normalized, citasAfectadas)) {
         throw new ConflictException({
-          message: 'La agenda cambió desde la vista previa. Revisa nuevamente las citas afectadas antes de guardar.',
+          message:
+            'La agenda cambió desde la vista previa. Revisa nuevamente las citas afectadas antes de guardar.',
           citasAfectadas,
         });
       }
       const repository = manager.getRepository(ExcepcionHorarioProfesionalEntity);
-      return repository.save(repository.create({
-        profesional,
-        creadoPorId,
-        desde: normalized.desde,
-        hasta: normalized.hasta,
-        motivo: normalized.motivo,
-        horarios: normalized.horarios,
-        activo: true,
-      }));
+      return repository.save(
+        repository.create({
+          profesional,
+          creadoPorId,
+          desde: normalized.desde,
+          hasta: normalized.hasta,
+          motivo: normalized.motivo,
+          horarios: normalized.horarios,
+          activo: true,
+        }),
+      );
     });
   }
 
@@ -503,7 +645,12 @@ export class ProfesionalesService {
     await this.obtener(id);
     const excepcion = await this.obtenerExcepcion(id, excepcionId);
     return this.dataSource.transaction(async (manager) => {
-      const currentExceptions = await this.listarExcepcionesParaRango(id, excepcion.desde, excepcion.hasta, manager);
+      const currentExceptions = await this.listarExcepcionesParaRango(
+        id,
+        excepcion.desde,
+        excepcion.hasta,
+        manager,
+      );
       const citasAfectadas = await this.citasAfectadasPorCambio(
         manager,
         id,
@@ -520,7 +667,11 @@ export class ProfesionalesService {
     });
   }
 
-  async restaurarHorarioHabitual(id: string, excepcionId: string, tokenConfirmacion: string): Promise<{ ok: true }> {
+  async restaurarHorarioHabitual(
+    id: string,
+    excepcionId: string,
+    tokenConfirmacion: string,
+  ): Promise<{ ok: true }> {
     return this.dataSource.transaction(async (manager) => {
       const profesional = await manager.getRepository(ProfesionalEntity).findOne({
         where: { id, activo: true },
@@ -531,7 +682,12 @@ export class ProfesionalesService {
         where: { id: excepcionId, profesional: { id }, activo: true },
       });
       if (!excepcion) throw new NotFoundException('No se encontró el cambio de horario activo.');
-      const currentExceptions = await this.listarExcepcionesParaRango(id, excepcion.desde, excepcion.hasta, manager);
+      const currentExceptions = await this.listarExcepcionesParaRango(
+        id,
+        excepcion.desde,
+        excepcion.hasta,
+        manager,
+      );
       const citasAfectadas = await this.citasAfectadasPorCambio(
         manager,
         id,
@@ -544,7 +700,8 @@ export class ProfesionalesService {
       const expectedToken = this.tokenDeConfirmacion({ restaurarId: excepcionId }, citasAfectadas);
       if (tokenConfirmacion !== expectedToken) {
         throw new ConflictException({
-          message: 'La agenda cambió desde la vista previa. Revisa nuevamente las citas afectadas antes de restaurar.',
+          message:
+            'La agenda cambió desde la vista previa. Revisa nuevamente las citas afectadas antes de restaurar.',
           citasAfectadas,
         });
       }
@@ -564,16 +721,20 @@ export class ProfesionalesService {
   ): Promise<Array<{ inicio: string; fin: string }>> {
     const diaSemana = weekdayForDate(fecha);
     if (diaSemana === 2) return [];
-    const excepciones = excepcionesOverride ?? await manager.getRepository(ExcepcionHorarioProfesionalEntity).find({
-      where: {
-        profesional: { id: profesionalId },
-        activo: true,
-        desde: LessThanOrEqual(fecha),
-        hasta: MoreThanOrEqual(fecha),
-      },
-    });
+    const excepciones =
+      excepcionesOverride ??
+      (await manager.getRepository(ExcepcionHorarioProfesionalEntity).find({
+        where: {
+          profesional: { id: profesionalId },
+          activo: true,
+          desde: LessThanOrEqual(fecha),
+          hasta: MoreThanOrEqual(fecha),
+        },
+      }));
     const matching = excepciones
-      .filter((item) => item.id !== excluirExcepcionId && item.desde <= fecha && item.hasta >= fecha)
+      .filter(
+        (item) => item.id !== excluirExcepcionId && item.desde <= fecha && item.hasta >= fecha,
+      )
       .sort((a, b) => {
         const spanA = Date.parse(`${a.hasta}T00:00:00Z`) - Date.parse(`${a.desde}T00:00:00Z`);
         const spanB = Date.parse(`${b.hasta}T00:00:00Z`) - Date.parse(`${b.desde}T00:00:00Z`);
@@ -581,7 +742,8 @@ export class ProfesionalesService {
       });
     for (const excepcion of matching) {
       const override = excepcion.horarios.find((item) => item.diaSemana === diaSemana);
-      if (override) return override.cerrado ? [] : override.turnos.map(({ inicio, fin }) => ({ inicio, fin }));
+      if (override)
+        return override.cerrado ? [] : override.turnos.map(({ inicio, fin }) => ({ inicio, fin }));
     }
     if (horarioBaseOverride !== undefined) {
       return horarioBaseOverride
@@ -620,7 +782,10 @@ export class ProfesionalesService {
       where: { profesional: { id }, inicio: LessThan(finDia), fin: MoreThan(inicioDia) },
       order: { inicio: 'ASC' },
     });
-    const ventanas = horarios.map((horario) => ({ inicio: aMinutos(horario.inicio), fin: aMinutos(horario.fin) }));
+    const ventanas = horarios.map((horario) => ({
+      inicio: aMinutos(horario.inicio),
+      fin: aMinutos(horario.fin),
+    }));
     const citas = await this.citas.find({
       where: {
         profesional: { id },
@@ -644,11 +809,16 @@ export class ProfesionalesService {
       return {
         profesionalId: id,
         fecha: query.fecha,
-        intervalos: intervalos.map(({ inicio, fin }) => ({ inicio: aReloj(inicio), fin: aReloj(fin) })),
+        intervalos: intervalos.map(({ inicio, fin }) => ({
+          inicio: aReloj(inicio),
+          fin: aReloj(fin),
+        })),
         slots: [],
       };
     }
-    const servicio = await this.servicios.findOne({ where: { id: query.servicioId, activo: true } });
+    const servicio = await this.servicios.findOne({
+      where: { id: query.servicioId, activo: true },
+    });
     if (!servicio) throw new NotFoundException('No se encontró el servicio activo.');
     const asignado = await this.dataSource
       .createQueryBuilder()
@@ -659,7 +829,8 @@ export class ProfesionalesService {
         servicioId: servicio.id,
       })
       .getRawOne();
-    if (!asignado) throw new BadRequestException('El servicio no está asignado a este profesional.');
+    if (!asignado)
+      throw new BadRequestException('El servicio no está asignado a este profesional.');
     const duracion = servicio.duracionMinutos;
     const slots = intervalos.flatMap(({ inicio, fin }) => {
       const disponibles: { inicio: string; fin: string }[] = [];
@@ -668,7 +839,13 @@ export class ProfesionalesService {
       }
       return disponibles;
     });
-    return { profesionalId: id, fecha: query.fecha, servicioId: servicio.id, duracionMinutos: duracion, slots };
+    return {
+      profesionalId: id,
+      fecha: query.fecha,
+      servicioId: servicio.id,
+      duracionMinutos: duracion,
+      slots,
+    };
   }
 }
 
@@ -690,7 +867,8 @@ function restarBloqueos(
     segmentos = segmentos.flatMap((segmento) => {
       if (bloqueo.fin <= segmento.inicio || bloqueo.inicio >= segmento.fin) return [segmento];
       const resultado: { inicio: number; fin: number }[] = [];
-      if (bloqueo.inicio > segmento.inicio) resultado.push({ inicio: segmento.inicio, fin: bloqueo.inicio });
+      if (bloqueo.inicio > segmento.inicio)
+        resultado.push({ inicio: segmento.inicio, fin: bloqueo.inicio });
       if (bloqueo.fin < segmento.fin) resultado.push({ inicio: bloqueo.fin, fin: segmento.fin });
       return resultado;
     });

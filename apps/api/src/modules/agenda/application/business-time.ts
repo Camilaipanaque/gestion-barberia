@@ -49,7 +49,12 @@ export function limaDateTime(date: string, time = '00:00'): Date {
   }).formatToParts(new Date(wallClockAsUtc));
   const part = (type: string) => Number(localParts.find((item) => item.type === type)?.value ?? 0);
   const representedLocalAsUtc = Date.UTC(
-    part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second'),
+    part('year'),
+    part('month') - 1,
+    part('day'),
+    part('hour'),
+    part('minute'),
+    part('second'),
   );
   const offset = representedLocalAsUtc - wallClockAsUtc;
   return new Date(wallClockAsUtc - offset);

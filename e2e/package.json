@@ -5,6 +5,7 @@
   "description": "Tests end-to-end del sistema completo (api + web) con Playwright.",
   "scripts": {
     "test": "playwright test",
+    "test:e2e": "playwright test",
     "test:ui": "playwright test --ui",
     "report": "playwright show-report"
   },

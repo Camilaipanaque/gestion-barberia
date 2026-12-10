@@ -11,14 +11,18 @@ import { TipoDescuento } from '../domain/tipo-descuento';
 @Injectable()
 export class FidelizacionService {
   constructor(
-    @InjectRepository(PromocionClienteEntity) private readonly promociones: Repository<PromocionClienteEntity>,
+    @InjectRepository(PromocionClienteEntity)
+    private readonly promociones: Repository<PromocionClienteEntity>,
     private readonly dataSource: DataSource,
   ) {}
 
   async clientesFrecuentes(query: ConsultaFrecuentesDto) {
-    const desde = query.desde ?? new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1).toISOString().slice(0, 10);
+    const desde =
+      query.desde ??
+      new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1).toISOString().slice(0, 10);
     const hasta = query.hasta ?? new Date().toISOString().slice(0, 10);
-    if (desde > hasta) throw new BadRequestException('La fecha inicial debe ser anterior o igual a la fecha final.');
+    if (desde > hasta)
+      throw new BadRequestException('La fecha inicial debe ser anterior o igual a la fecha final.');
     const limite = query.limite ?? 20;
     const pagina = query.pagina ?? 1;
     const params = [`${desde} 00:00:00`, `${hasta} 23:59:59`, query.minVisitas ?? 3];
@@ -52,13 +56,27 @@ export class FidelizacionService {
       params,
     );
     const total = Number(count.total);
-    return { items, desde, hasta, minVisitas: query.minVisitas ?? 3, pagina, limite, total, paginas: Math.ceil(total / limite) };
+    return {
+      items,
+      desde,
+      hasta,
+      minVisitas: query.minVisitas ?? 3,
+      pagina,
+      limite,
+      total,
+      paginas: Math.ceil(total / limite),
+    };
   }
 
   async crearPromocion(input: CrearPromocionDto, request: AuthenticatedRequest) {
-    const cliente = await this.dataSource.getRepository(ClienteEntity).findOne({ where: { id: input.clienteId, activo: true } });
+    const cliente = await this.dataSource
+      .getRepository(ClienteEntity)
+      .findOne({ where: { id: input.clienteId, activo: true } });
     if (!cliente) throw new NotFoundException('No se encontró el cliente activo.');
-    if (input.validaDesde > input.validaHasta) throw new BadRequestException('La vigencia inicial debe ser anterior o igual a la fecha final.');
+    if (input.validaDesde > input.validaHasta)
+      throw new BadRequestException(
+        'La vigencia inicial debe ser anterior o igual a la fecha final.',
+      );
     if (input.tipoDescuento === TipoDescuento.PORCENTAJE && input.valorDescuento > 100) {
       throw new BadRequestException('El descuento porcentual no puede superar el 100%.');
     }
