@@ -21,7 +21,7 @@ export default defineConfig({
     : [
         {
           command: 'pnpm --filter @barbers/api dev',
-          url: 'http://localhost:3000/api/health',
+          url: 'http://localhost:3000/api/publico/servicios',
           reuseExistingServer: true,
           timeout: 120_000,
         },

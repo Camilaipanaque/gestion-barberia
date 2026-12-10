@@ -129,7 +129,7 @@ for (const viewport of viewports) {
     });
     const consoleErrors: string[] = [];
     page.on('pageerror', (error) => consoleErrors.push(error.message));
-    await page.goto('http://localhost:5174/');
+    await page.goto('/');
     await expect(page.getByRole('link', { name: 'Cortes de cabello' })).toHaveAttribute(
       'href',
       '/catalogo-cortes',
@@ -141,7 +141,7 @@ for (const viewport of viewports) {
       page.getByRole('link', { name: 'Ver servicio: Cortes para niños' }),
     ).toHaveAttribute('href', '/catalogo-cortes?categoria=ninos');
 
-    await page.goto('http://localhost:5174/catalogo-cortes?categoria=damas');
+    await page.goto('/catalogo-cortes?categoria=damas');
     await expect(page.getByRole('heading', { name: 'Catálogo de cortes' })).toBeVisible();
     await expect(page.locator('.haircut-page-brand')).toHaveAttribute('href', '/');
     await expect(page.getByRole('link', { name: 'Volver a Barbers Shop Camila' })).toHaveAttribute(
@@ -185,7 +185,7 @@ for (const viewport of viewports) {
     page.on('console', (message) => {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
-    await page.goto('http://localhost:5174/');
+    await page.goto('/');
     await page.locator('.neon-login').click();
     await page.getByRole('button', { name: /Primera vez/ }).click();
     await page.getByLabel('Nombres').fill('Cliente');
@@ -285,7 +285,7 @@ for (const viewport of viewports) {
     page.on('console', (message) => {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
-    await page.goto('http://localhost:5174/agenda');
+    await page.goto('/agenda');
     await expect(page.getByText('Cliente Prueba')).toBeVisible();
     await page.getByRole('button', { name: 'Ver detalles' }).first().click();
     await expect(page.getByRole('dialog')).toContainText('Nota simulada');

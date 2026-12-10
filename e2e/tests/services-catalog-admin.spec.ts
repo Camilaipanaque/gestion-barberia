@@ -51,7 +51,7 @@ for (const viewport of [
 
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
-    await page.goto('http://localhost:5173/servicios');
+    await page.goto('/servicios');
     await expect(page.getByRole('heading', { name: 'Catálogo de servicios' })).toBeVisible();
     await expect(page.locator('.modules-table-wrap tbody tr')).toHaveCount(14);
     for (const name of services.slice(0, 11).map((service) => service.nombre)) {
@@ -75,7 +75,7 @@ test('La portada usa el catálogo real de la API y bloquea horarios sin profesio
   const serviceResponsePromise = page.waitForResponse(
     (response) => response.url().includes('/api/publico/servicios') && response.ok(),
   );
-  await page.goto('http://localhost:5173/');
+  await page.goto('/');
   const serviceResponse = await serviceResponsePromise;
   const publicServices = (await serviceResponse.json()) as Array<{ id: string; nombre: string }>;
   expect(publicServices).toHaveLength(11);

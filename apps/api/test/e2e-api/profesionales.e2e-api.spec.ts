@@ -72,56 +72,62 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
         .start();
     }
 
-    const testingModule = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({
-          isGlobal: true,
-          ignoreEnvFile: true,
-          override: true,
-          load: [
-            () => ({
-              NODE_ENV: 'test',
-              JWT_SECRET: 'agenda-e2e-secret-at-least-32-characters-long',
-              JWT_EXPIRES_IN: '1h',
-              SEED_DEMO_USERS: 'false',
-              SEED_DEMO_SERVICES: 'false',
-            }),
-          ],
-        }),
-        TypeOrmModule.forRoot({
-          type: 'mysql',
-          host: externalHost ?? container!.getHost(),
-          port: externalHost ? Number(process.env.IDENTIDAD_TEST_DB_PORT) : container!.getPort(),
-          username: externalHost ? process.env.IDENTIDAD_TEST_DB_USER! : container!.getUsername(),
-          password: externalHost
-            ? process.env.IDENTIDAD_TEST_DB_PASSWORD!
-            : container!.getUserPassword(),
-          database,
-          entities: [
-            UserEntity,
-            SessionEntity,
-            ClienteEntity,
-            ServicioEntity,
-            ProfesionalEntity,
-            HorarioProfesionalEntity,
-            ExcepcionHorarioProfesionalEntity,
-            BloqueoProfesionalEntity,
-            CitaEntity,
-          ],
-          synchronize: true,
-          dropSchema: true,
-        }),
-        IdentidadModule,
-        ClientesModule,
-        AgendaModule,
-      ],
-    }).compile();
-    app = testingModule.createNestApplication();
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
-    );
-    await app.init();
+    const previousSeedDemoUsers = process.env.SEED_DEMO_USERS;
+    process.env.SEED_DEMO_USERS = 'false';
+    try {
+      const testingModule = await Test.createTestingModule({
+        imports: [
+          ConfigModule.forRoot({
+            isGlobal: true,
+            ignoreEnvFile: true,
+            load: [
+              () => ({
+                NODE_ENV: 'test',
+                JWT_SECRET: 'agenda-e2e-secret-at-least-32-characters-long',
+                JWT_EXPIRES_IN: '1h',
+                SEED_DEMO_USERS: 'false',
+                SEED_DEMO_SERVICES: 'false',
+              }),
+            ],
+          }),
+          TypeOrmModule.forRoot({
+            type: 'mysql',
+            host: externalHost ?? container!.getHost(),
+            port: externalHost ? Number(process.env.IDENTIDAD_TEST_DB_PORT) : container!.getPort(),
+            username: externalHost ? process.env.IDENTIDAD_TEST_DB_USER! : container!.getUsername(),
+            password: externalHost
+              ? process.env.IDENTIDAD_TEST_DB_PASSWORD!
+              : container!.getUserPassword(),
+            database,
+            entities: [
+              UserEntity,
+              SessionEntity,
+              ClienteEntity,
+              ServicioEntity,
+              ProfesionalEntity,
+              HorarioProfesionalEntity,
+              ExcepcionHorarioProfesionalEntity,
+              BloqueoProfesionalEntity,
+              CitaEntity,
+            ],
+            synchronize: true,
+            dropSchema: true,
+          }),
+          IdentidadModule,
+          ClientesModule,
+          AgendaModule,
+        ],
+      }).compile();
+      app = testingModule.createNestApplication();
+      app.setGlobalPrefix('api');
+      app.useGlobalPipes(
+        new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
+      );
+      await app.init();
+    } finally {
+      if (previousSeedDemoUsers === undefined) delete process.env.SEED_DEMO_USERS;
+      else process.env.SEED_DEMO_USERS = previousSeedDemoUsers;
+    }
 
     const identidad = app.get(IdentidadService);
     await identidad.createUser({
