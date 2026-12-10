@@ -50,6 +50,21 @@ jobs:
   system:
     needs: integration
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_DATABASE: barbers_camila_system_test
+          MYSQL_USER: barbers_ci
+          MYSQL_PASSWORD: ci-only-db-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only-root-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -58,11 +73,25 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Migrate isolated identity system-test database
+        run: pnpm --filter @barbers/api migration:run
+        env:
+          NODE_ENV: test
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: barbers_camila_system_test
+          DB_USER: barbers_ci
+          DB_PASSWORD: ci-only-db-password
       - name: System/API E2E with disposable MySQL 8.4
         run: pnpm --filter @barbers/api test:system
         env:
           NODE_ENV: test
           API_PREFIX: api
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: barbers_camila_system_test
+          DB_USER: barbers_ci
+          DB_PASSWORD: ci-only-db-password
           JWT_SECRET: ci-only-secret-with-at-least-32-characters
           JWT_EXPIRES_IN: 1h
           SEED_DEMO_USERS: 'true'

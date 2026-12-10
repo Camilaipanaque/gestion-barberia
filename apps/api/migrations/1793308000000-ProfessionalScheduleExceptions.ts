@@ -6,9 +6,9 @@ export class ProfessionalScheduleExceptions1793308000000 implements MigrationInt
   async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
       CREATE TABLE professional_schedule_exceptions (
-        id char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-        professional_id char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-        created_by_user_id char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+        id char(36) NOT NULL,
+        professional_id char(36) NOT NULL,
+        created_by_user_id char(36) NOT NULL,
         starts_on date NOT NULL,
         ends_on date NOT NULL,
         reason varchar(250) NOT NULL,
@@ -20,7 +20,7 @@ export class ProfessionalScheduleExceptions1793308000000 implements MigrationInt
         CONSTRAINT fk_schedule_exception_professional FOREIGN KEY (professional_id) REFERENCES professionals (id) ON DELETE CASCADE,
         CONSTRAINT fk_schedule_exception_created_by FOREIGN KEY (created_by_user_id) REFERENCES users (id) ON DELETE RESTRICT,
         CONSTRAINT chk_schedule_exception_dates CHECK (ends_on >= starts_on)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+      ) ENGINE=InnoDB
     `);
   }
 

@@ -11,13 +11,13 @@ export class AccountlessProfessionalsAndFeedback1793307000000 implements Migrati
       'UPDATE `professionals` p JOIN `users` u ON u.id = p.user_id SET p.display_name = u.full_name WHERE p.display_name IS NULL',
     );
     await queryRunner.query(
-      'ALTER TABLE `professionals` MODIFY COLUMN `display_name` varchar(120) NOT NULL, MODIFY COLUMN `user_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL',
+      'ALTER TABLE `professionals` MODIFY COLUMN `display_name` varchar(120) NOT NULL, MODIFY COLUMN `user_id` char(36) NULL',
     );
     await queryRunner.query(`
       CREATE TABLE customer_feedback (
-        id char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-        client_id char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-        submitted_by_user_id char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+        id char(36) NOT NULL,
+        client_id char(36) NOT NULL,
+        submitted_by_user_id char(36) NOT NULL,
         type enum('opinion','suggestion','complaint') NOT NULL,
         rating tinyint unsigned NULL,
         subject varchar(160) NULL,
@@ -26,9 +26,9 @@ export class AccountlessProfessionalsAndFeedback1793307000000 implements Migrati
         response text NULL,
         created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
         reviewed_at datetime NULL,
-        reviewed_by_user_id char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
+        reviewed_by_user_id char(36) NULL,
         responded_at datetime NULL,
-        responded_by_user_id char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,
+        responded_by_user_id char(36) NULL,
         PRIMARY KEY (id),
         KEY idx_feedback_client_date (client_id, created_at),
         KEY idx_feedback_queue (type, status, created_at),
@@ -38,7 +38,7 @@ export class AccountlessProfessionalsAndFeedback1793307000000 implements Migrati
         CONSTRAINT fk_feedback_responder FOREIGN KEY (responded_by_user_id) REFERENCES users (id) ON DELETE SET NULL,
         CONSTRAINT chk_feedback_rating CHECK ((type = 'opinion' AND rating BETWEEN 1 AND 5) OR (type IN ('suggestion','complaint') AND rating IS NULL)),
         CONSTRAINT chk_feedback_status CHECK ((type = 'opinion' AND status IN ('pending_approval','approved','rejected')) OR (type IN ('suggestion','complaint') AND status IN ('received','in_review','resolved')))
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+      ) ENGINE=InnoDB
     `);
   }
 
@@ -56,7 +56,7 @@ export class AccountlessProfessionalsAndFeedback1793307000000 implements Migrati
     }
     await queryRunner.query('DROP TABLE `customer_feedback`');
     await queryRunner.query(
-      'ALTER TABLE `professionals` MODIFY COLUMN `user_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL',
+      'ALTER TABLE `professionals` MODIFY COLUMN `user_id` char(36) NOT NULL',
     );
     await queryRunner.query('ALTER TABLE `professionals` DROP COLUMN `display_name`');
   }

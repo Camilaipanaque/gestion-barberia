@@ -77,6 +77,7 @@ describe('[Component:Profesionales][Core][Slow] Agenda REST (system / API E2E)',
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
+          override: true,
           load: [
             () => ({
               NODE_ENV: 'test',
