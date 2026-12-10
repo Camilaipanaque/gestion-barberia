@@ -209,7 +209,11 @@ for (const viewport of viewports) {
     await page.getByRole('button', { name: /Ver horarios/ }).click();
     await page.getByRole('button', { name: '09:00' }).click();
     await page.getByRole('button', { name: /Confirmar cita/ }).click();
-    await expect(page.getByText('¡Cita solicitada! La encontrarás en “Mis citas”.')).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('RESERVA EXITOSA');
+    await expect(page.getByRole('link', { name: /Ir directamente a Mis citas/ })).toHaveAttribute(
+      'href',
+      '#mi-cuenta',
+    );
     await expect.poll(() => bookingCalls.length).toBe(1);
     expect(bookingCalls[0]).toMatchObject({
       profesionalId: professional.id,

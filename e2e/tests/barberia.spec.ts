@@ -20,7 +20,7 @@ test.describe('Flujos de interfaz de Barbers Camila', () => {
     await mockProfessionalApi(page, saved);
     await page.goto('/profesionales');
 
-    await page.getByRole('button', { name: /Nuevo registro/ }).click();
+    await page.getByRole('button', { name: /Agregar profesional/ }).click();
     await expect(page.getByRole('heading', { name: 'Nuevo profesional' })).toBeVisible();
     await page.getByLabel('UUID de cuenta Barbero').fill('barber-user-test-id');
     await page.getByLabel('Especialidad').fill('Cortes clásicos');
@@ -44,12 +44,18 @@ test.describe('Flujos de interfaz de Barbers Camila', () => {
     await page.getByRole('button', { name: 'Configurar horarios' }).click();
     await expect(page.getByRole('heading', { name: 'Horario semanal' })).toBeVisible();
     await expect(page.locator('.professional-hour-row')).toHaveCount(1);
-    await page.getByRole('button', { name: /Agregar horario/ }).click();
+    await page.getByRole('button', { name: /Agregar turno/ }).click();
     await expect(page.locator('.professional-hour-row')).toHaveCount(2);
-    await page.getByRole('button', { name: /Guardar cambios/ }).click();
+    await page.getByRole('button', { name: /Revisar citas futuras/ }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Confirma el nuevo horario semanal' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Confirmar y guardar horario' }).click();
 
     await expect(page.getByRole('heading', { name: 'Horario semanal' })).toBeHidden();
-    await expect(page.getByText('Horario semanal actualizado.')).toBeVisible();
+    await expect(
+      page.getByText('Horario semanal actualizado. Las citas existentes se conservaron.'),
+    ).toBeVisible();
     expect(saved).toContainEqual({
       url: '/api/profesionales/professional-test-id/horarios',
       body: {
@@ -57,6 +63,7 @@ test.describe('Flujos de interfaz de Barbers Camila', () => {
           { diaSemana: 1, inicio: '09:00', fin: '17:00' },
           { diaSemana: 1, inicio: '09:00', fin: '18:00' },
         ],
+        tokenConfirmacion: 'schedule-confirmation-test-token',
       },
     });
   });
@@ -88,6 +95,11 @@ async function mockProfessionalApi(
       ];
     } else if (url.pathname === '/api/servicios') {
       result = { items: [] };
+    } else if (
+      url.pathname === '/api/profesionales/professional-test-id/horarios/previsualizar' &&
+      method === 'POST'
+    ) {
+      result = { citasAfectadas: [], tokenConfirmacion: 'schedule-confirmation-test-token' };
     } else if (
       url.pathname === '/api/profesionales/professional-test-id/horarios' &&
       method === 'GET'

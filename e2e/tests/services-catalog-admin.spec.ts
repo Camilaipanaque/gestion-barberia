@@ -68,7 +68,7 @@ for (const viewport of [
   });
 }
 
-test('La portada usa el catálogo real de la API y bloquea horarios sin profesional asignado', async ({
+test('La portada usa el catálogo sembrado por la API y bloquea horarios sin profesional asignado', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -78,15 +78,19 @@ test('La portada usa el catálogo real de la API y bloquea horarios sin profesio
   await page.goto('/');
   const serviceResponse = await serviceResponsePromise;
   const publicServices = (await serviceResponse.json()) as Array<{ id: string; nombre: string }>;
-  expect(publicServices).toHaveLength(11);
+  expect(publicServices.map((service) => service.nombre)).toEqual([
+    'Corte clásico',
+    'Corte y barba',
+    'Perfilado de barba',
+  ]);
 
   const serviceSelect = page.locator('#reservas select').nth(0);
-  await expect(serviceSelect.locator('option')).toHaveCount(12);
-  for (const name of services.slice(0, 11).map((service) => service.nombre)) {
+  await expect(serviceSelect.locator('option')).toHaveCount(4);
+  for (const name of publicServices.map((service) => service.nombre)) {
     await expect(serviceSelect.locator('option').filter({ hasText: name })).toHaveCount(1);
   }
 
-  const womenCut = publicServices.find((service) => service.nombre === 'Cortes para damas');
+  const womenCut = publicServices.find((service) => service.nombre === 'Corte clásico');
   expect(womenCut).toBeTruthy();
   await serviceSelect.selectOption(womenCut!.id);
   const professionalSelect = page.locator('#reservas select').nth(1);

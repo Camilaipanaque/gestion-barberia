@@ -10,6 +10,7 @@ services:
       JWT_EXPIRES_IN: 1h
       SEED_DEMO_USERS: 'true'
       SEED_DEMO_CLIENTS: 'true'
+      SEED_DEMO_SERVICES: 'true'
 
 volumes:
   mysql-ci-data:
