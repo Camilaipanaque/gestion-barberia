@@ -57,9 +57,14 @@ test.describe('Flujos de interfaz de Barbers Camila', () => {
     ).toBeVisible();
     await page.getByRole('button', { name: 'Confirmar y guardar horario' }).click();
 
-    await expect(page.getByRole('heading', { name: 'Horario semanal' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Horario semanal', exact: true })).toBeHidden();
     await expect(
-      page.getByText('Horario semanal actualizado. Las citas existentes se conservaron.'),
+      page.getByRole('dialog', { name: 'Confirma el nuevo horario semanal' }),
+    ).toBeHidden();
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: 'Horario semanal actualizado. Las citas existentes se conservaron.' }),
     ).toBeVisible();
     expect(saved).toContainEqual({
       url: '/api/profesionales/professional-test-id/horarios',
