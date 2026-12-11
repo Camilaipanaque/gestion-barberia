@@ -209,7 +209,7 @@ for (const viewport of viewports) {
     await page.getByRole('button', { name: /Ver horarios/ }).click();
     await page.getByRole('button', { name: '09:00' }).click();
     await page.getByRole('button', { name: /Confirmar cita/ }).click();
-    await expect(page.getByRole('status')).toContainText('RESERVA EXITOSA');
+    await expect(page.getByRole('status').filter({ hasText: 'RESERVA EXITOSA' })).toBeVisible();
     await expect(page.getByRole('link', { name: /Ir directamente a Mis citas/ })).toHaveAttribute(
       'href',
       '#mi-cuenta',
@@ -220,7 +220,9 @@ for (const viewport of viewports) {
       servicioId: service.id,
     });
     expect(String(bookingCalls[0]?.fechaHora)).toMatch(/T14:00:00\.000Z$/);
-    await expect(page.getByText('pendiente')).toBeVisible();
+    await expect(
+      page.locator('.customer-appointments-card article').getByText(/^pendiente/),
+    ).toBeVisible();
     expect(consoleErrors).toEqual([]);
   });
 

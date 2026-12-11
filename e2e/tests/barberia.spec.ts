@@ -22,15 +22,20 @@ test.describe('Flujos de interfaz de Barbers Camila', () => {
 
     await page.getByRole('button', { name: /Agregar profesional/ }).click();
     await expect(page.getByRole('heading', { name: 'Nuevo profesional' })).toBeVisible();
-    await page.getByLabel('UUID de cuenta Barbero').fill('barber-user-test-id');
+    await page.getByLabel('Nombre completo').fill('Camila Test');
     await page.getByLabel('Especialidad').fill('Cortes clásicos');
+    await page.getByLabel('Descripción').fill('Especialista en cortes clásicos.');
     await page.getByRole('button', { name: /Guardar registro/ }).click();
 
     await expect(page.getByRole('heading', { name: 'Nuevo profesional' })).toBeHidden();
     await expect(page.getByText('Registro guardado correctamente.')).toBeVisible();
     expect(saved).toContainEqual({
       url: '/api/profesionales',
-      body: { usuarioId: 'barber-user-test-id', especialidad: 'Cortes clásicos' },
+      body: {
+        nombre: 'Camila Test',
+        especialidad: 'Cortes clásicos',
+        descripcion: 'Especialista en cortes clásicos.',
+      },
     });
   });
 
