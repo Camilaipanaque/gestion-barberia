@@ -1,11 +1,30 @@
 const path = require('node:path');
-const { scrypt: scryptCallback } = require('node:crypto');
+const { randomBytes, scrypt: scryptCallback } = require('node:crypto');
 const { promisify } = require('node:util');
 const dotenv = require('dotenv');
 const mysql = require('mysql2/promise');
 
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 const scrypt = promisify(scryptCallback);
+
+function assertSafeSeedEnvironment() {
+  const isProduction = process.env.NODE_ENV?.toLowerCase() === 'production'
+    || process.env.RAILWAY_ENVIRONMENT?.toLowerCase() === 'production';
+  const isRailway = Boolean(process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_ENVIRONMENT_ID);
+
+  if (isProduction || isRailway) {
+    throw new Error('El seed demo está bloqueado en entornos de producción o Railway.');
+  }
+  if (process.env.ALLOW_DEMO_SEED !== 'true') {
+    throw new Error('Para ejecutar el seed demo localmente, configure ALLOW_DEMO_SEED=true de forma explícita.');
+  }
+}
+
+function requiredEnvironmentValue(name) {
+  const value = process.env[name];
+  if (!value) throw new Error(`Falta la variable requerida ${name}.`);
+  return value;
+}
 
 const ids = {
   cliente1: 'd0000000-0000-4000-8000-000000000001',
@@ -32,7 +51,7 @@ const roleIds = {
 };
 
 async function passwordHash(password) {
-  const salt = 'barbers-demo-data-2026';
+  const salt = randomBytes(16).toString('hex');
   const key = await scrypt(password, salt, 64);
   return `scrypt$${salt}$${key.toString('hex')}`;
 }
@@ -42,11 +61,18 @@ function sqlDateTime(date) {
 }
 
 async function run() {
+  assertSafeSeedEnvironment();
+  const dbPassword = requiredEnvironmentValue('DB_PASSWORD');
+  const demoPasswords = {
+    admin: requiredEnvironmentValue('DEMO_ADMIN_PASSWORD'),
+    recepcion: requiredEnvironmentValue('DEMO_RECEPCION_PASSWORD'),
+    barbero: requiredEnvironmentValue('DEMO_BARBERO_PASSWORD'),
+  };
   const db = await mysql.createConnection({
     host: process.env.DB_HOST ?? 'localhost',
     port: Number(process.env.DB_PORT ?? 3306),
     user: process.env.DB_USER ?? 'barbers',
-    password: process.env.DB_PASSWORD ?? 'barbers',
+    password: dbPassword,
     database: process.env.DB_NAME ?? 'barbers_camila',
     timezone: 'Z',
   });
@@ -55,9 +81,9 @@ async function run() {
     await db.beginTransaction();
 
     const demoUsers = [
-      { key: 'admin', name: 'Valeria Administradora Demo', email: 'admin.demo@barbers.local', phone: '+51900000001', password: 'DemoAdmin2026!' },
-      { key: 'recepcion', name: 'Mateo Recepción Demo', email: 'recepcion.demo@barbers.local', phone: '+51900000002', password: 'DemoRecepcion2026!' },
-      { key: 'barbero', name: 'Diego Barbero Demo', email: 'barbero.demo@barbers.local', phone: '+51900000003', password: 'DemoBarbero2026!' },
+      { key: 'admin', name: 'Valeria Administradora Demo', email: 'admin.demo@barbers.local', phone: '000000001', password: demoPasswords.admin },
+      { key: 'recepcion', name: 'Mateo Recepción Demo', email: 'recepcion.demo@barbers.local', phone: '000000002', password: demoPasswords.recepcion },
+      { key: 'barbero', name: 'Diego Barbero Demo', email: 'barbero.demo@barbers.local', phone: '000000003', password: demoPasswords.barbero },
     ];
     const users = {};
     for (const item of demoUsers) {
@@ -71,9 +97,9 @@ async function run() {
     }
 
     const clients = [
-      [ids.cliente1, 'Lucía', 'Ramos Vega', '+51987654321', 'lucia.demo@correo.test'],
-      [ids.cliente2, 'Andrés', 'Salazar Pinto', '+51987654322', 'andres.demo@correo.test'],
-      [ids.cliente3, 'Camila', 'Torres Díaz', '+51987654323', 'camila.demo@correo.test'],
+      [ids.cliente1, 'Lucía', 'Ramos Vega', '000000101', 'lucia.demo@correo.test'],
+      [ids.cliente2, 'Andrés', 'Salazar Pinto', '000000102', 'andres.demo@correo.test'],
+      [ids.cliente3, 'Camila', 'Torres Díaz', '000000103', 'camila.demo@correo.test'],
     ];
     for (const [id, first, last, phone, email] of clients) {
       await db.execute(
