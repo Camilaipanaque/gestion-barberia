@@ -14,6 +14,12 @@ import { apiUrl } from './api-url';
 import './customer-registration.css';
 import { CustomerStore } from './customer-store';
 import { FeedbackCustomerSection } from './feedback-customer-section';
+import {
+  filterHumanNameInput,
+  HUMAN_NAME_PATTERN_SOURCE,
+  isValidHumanName,
+  normalizeHumanName,
+} from '../shared/ui/human-name-input';
 
 type PublicService = {
   id: string;
@@ -236,15 +242,19 @@ export function CustomerLanding() {
       if (password.length > 128)
         throw new Error('La contraseña no puede superar los 128 caracteres.');
       if (authMode === 'register') {
-        const nombres = String(form.get('nombres') ?? '').trim();
-        const apellidos = String(form.get('apellidos') ?? '').trim();
+        const nombres = normalizeHumanName(String(form.get('nombres') ?? ''));
+        const apellidos = normalizeHumanName(String(form.get('apellidos') ?? ''));
         const dni = String(form.get('dni') ?? '').trim();
         const telefono = String(form.get('telefono') ?? '').trim();
         const confirmPassword = String(form.get('confirmPassword') ?? '');
         if (nombres.length < 2 || nombres.length > 80)
           throw new Error('Los nombres deben tener entre 2 y 80 caracteres.');
+        if (!isValidHumanName(nombres, 80))
+          throw new Error('Ingresa nombres válidos; usa letras, espacios, tildes o ñ.');
         if (apellidos.length < 2 || apellidos.length > 100)
           throw new Error('Los apellidos deben tener entre 2 y 100 caracteres.');
+        if (!isValidHumanName(apellidos, 100))
+          throw new Error('Ingresa apellidos válidos; usa letras, espacios, tildes o ñ.');
         if (!/^[0-9]{8}$/.test(dni)) throw new Error('El DNI debe contener exactamente 8 dígitos.');
         if (telefono.length < 7 || telefono.length > 30)
           throw new Error('Ingresa un celular de entre 7 y 30 caracteres.');
@@ -826,7 +836,16 @@ export function CustomerLanding() {
                 <h3>Mis datos</h3>
                 <label>
                   Nombre completo
-                  <input name="fullName" required minLength={2} defaultValue={account.fullName} />
+                  <input
+                    name="fullName"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    pattern={HUMAN_NAME_PATTERN_SOURCE}
+                    title="Usa letras, espacios, tildes y ñ."
+                    onChange={filterHumanNameInput}
+                    defaultValue={account.fullName}
+                  />
                 </label>
                 <label>
                   Correo
@@ -1010,6 +1029,9 @@ export function CustomerLanding() {
                       required
                       minLength={2}
                       maxLength={80}
+                      pattern={HUMAN_NAME_PATTERN_SOURCE}
+                      title="Usa letras, espacios, tildes y ñ."
+                      onChange={filterHumanNameInput}
                       autoComplete="given-name"
                     />
                   </label>
@@ -1020,6 +1042,9 @@ export function CustomerLanding() {
                       required
                       minLength={2}
                       maxLength={100}
+                      pattern={HUMAN_NAME_PATTERN_SOURCE}
+                      title="Usa letras, espacios, tildes y ñ."
+                      onChange={filterHumanNameInput}
                       autoComplete="family-name"
                     />
                   </label>

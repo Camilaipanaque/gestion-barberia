@@ -113,10 +113,17 @@ describe('[Core][Slow][Identity] Identidad y Clientes + MySQL (integration)', ()
     expect(user).not.toHaveProperty('passwordHash');
 
     const login = await identidad.login(user.email, 'IntegrationPassword2026!');
-    expect(await identidad.authenticate(login.accessToken)).toMatchObject({
+    const authenticated = await identidad.authenticate(login.accessToken);
+    expect(authenticated).toMatchObject({
       user: { id: user.id },
       sessionId: expect.any(String),
     });
+    const session = await moduleRef
+      .get(DataSource)
+      .getRepository(SessionEntity)
+      .findOneBy({ id: authenticated.sessionId });
+    expect(session).toMatchObject({ userId: user.id, revokedAt: null });
+    expect(session!.expiresAt.getTime()).toBeGreaterThan(Date.now());
 
     await identidad.logout((await identidad.authenticate(login.accessToken)).sessionId);
     await expect(identidad.authenticate(login.accessToken)).rejects.toThrow(
@@ -125,6 +132,7 @@ describe('[Core][Slow][Identity] Identidad y Clientes + MySQL (integration)', ()
   });
 
   it('rejects duplicate emails and invalid credentials', async () => {
+    const sessionsBefore = await moduleRef.get(DataSource).getRepository(SessionEntity).count();
     const input = {
       fullName: 'Cuenta Duplicada',
       email: 'duplicado@barbers.test',
@@ -138,6 +146,64 @@ describe('[Core][Slow][Identity] Identidad y Clientes + MySQL (integration)', ()
     await expect(identidad.login(input.email, 'incorrecta')).rejects.toThrow(
       'Correo o contraseña incorrectos.',
     );
+    await expect(
+      identidad.login('inexistente@barbers.test', 'IntegrationPassword2026!'),
+    ).rejects.toThrow('Correo o contraseña incorrectos.');
+    expect(await moduleRef.get(DataSource).getRepository(SessionEntity).count()).toBe(sessionsBefore);
+  });
+
+  it('rejects login for an inactive account and does not create a session', async () => {
+    const sessionsBefore = await moduleRef.get(DataSource).getRepository(SessionEntity).count();
+    const user = await identidad.createUser({
+      fullName: 'Cuenta Inactiva',
+      email: 'inactiva@barbers.test',
+      password: 'IntegrationPassword2026!',
+      role: UserRole.RECEPTION,
+    });
+    await moduleRef.get(DataSource).getRepository(UserEntity).update({ id: user.id }, { active: false });
+
+    await expect(identidad.login(user.email, 'IntegrationPassword2026!')).rejects.toThrow(
+      'Correo o contraseña incorrectos.',
+    );
+    expect(await moduleRef.get(DataSource).getRepository(SessionEntity).count()).toBe(sessionsBefore);
+  });
+
+  it('accepts composed accented names and rejects digits in client and admin names', async () => {
+    const usersBefore = await moduleRef.get(DataSource).getRepository(UserEntity).count();
+    const clientsBefore = await moduleRef.get(DataSource).getRepository(ClienteEntity).count();
+    const client = await clientes.crear({
+      nombres: '  Ana   María ',
+      apellidos: 'Peña Ñahui',
+    });
+    expect(client).toMatchObject({ nombres: 'Ana María', apellidos: 'Peña Ñahui' });
+
+    await expect(clientes.crear({ nombres: 'Ana2', apellidos: 'Peña Ñahui' })).rejects.toThrow(
+      'Los nombres solo pueden contener letras y separadores.',
+    );
+    await expect(clientes.crear({ nombres: 'Ana María', apellidos: 'Peña2' })).rejects.toThrow(
+      'Los apellidos solo pueden contener letras y separadores.',
+    );
+    await expect(
+      identidad.registerClient({
+        nombres: 'Ana2',
+        apellidos: 'Peña Ñahui',
+        email: 'nombre.invalido@barbers.test',
+        telefono: '+51987650009',
+        password: 'IntegrationPassword2026!',
+        confirmPassword: 'IntegrationPassword2026!',
+        dni: '70000009',
+      }),
+    ).rejects.toThrow('Los nombres solo pueden contener letras y separadores.');
+    await expect(
+      identidad.createUser({
+        fullName: 'María2 Ñahui',
+        email: 'admin.invalido@barbers.test',
+        password: 'IntegrationPassword2026!',
+        role: UserRole.RECEPTION,
+      }),
+    ).rejects.toThrow('El nombre completo solo puede contener letras y separadores.');
+    expect(await moduleRef.get(DataSource).getRepository(UserEntity).count()).toBe(usersBefore);
+    expect(await moduleRef.get(DataSource).getRepository(ClienteEntity).count()).toBe(clientsBefore + 1);
   });
 
   it('persists, searches, paginates and updates a client in MySQL', async () => {

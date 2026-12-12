@@ -49,6 +49,23 @@ describe('Reservas y registro público', () => {
     expect(await screen.findByText(/No pudimos cargar los profesionales/)).toBeTruthy();
   });
 
+  it('impide números en nombres y apellidos del registro y conserva tildes, ñ y espacios', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json([])));
+    render(<CustomerLanding />);
+    fireEvent.click(await screen.findByRole('button', { name: /Ingresar/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Primera vez/ }));
+
+    const nombres = screen.getByLabelText('Nombres') as HTMLInputElement;
+    const apellidos = screen.getByLabelText('Apellidos') as HTMLInputElement;
+    fireEvent.change(nombres, { target: { value: '  Ana2   María ' } });
+    fireEvent.change(apellidos, { target: { value: 'Peña3 Ñahui' } });
+
+    expect(nombres.value).toBe('  Ana   María ');
+    expect(apellidos.value).toBe('Peña Ñahui');
+    expect(nombres.getAttribute('pattern')).toContain('\\p{L}');
+    expect(apellidos.getAttribute('pattern')).toContain('\\p{L}');
+  });
+
   it('confirma una reserva y ofrece acceso directo a Mis citas', async () => {
     const professional = {
       id: 'professional-id',

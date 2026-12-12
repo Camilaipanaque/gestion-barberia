@@ -3,6 +3,7 @@ import './modules.css';
 import { ServiceFields } from './service-fields';
 import { ProfessionalScheduleEditor } from './professional-schedule-editor';
 import { apiUrl } from './api-url';
+import { filterHumanNameInput, HUMAN_NAME_PATTERN_SOURCE } from '../shared/ui/human-name-input';
 
 type Row = Record<string, any> & { id: string };
 type ProfessionalSetting = { type: 'services' | 'hours' | 'absences'; row: Row };
@@ -1163,7 +1164,15 @@ export function ModulesApp() {
               </label>
               <label>
                 Nombre completo
-                <input name="fullName" defaultValue={profile.fullName ?? ''} />
+                <input
+                  name="fullName"
+                  minLength={2}
+                  maxLength={120}
+                  pattern={HUMAN_NAME_PATTERN_SOURCE}
+                  title="Usa letras, espacios, tildes y ñ."
+                  onChange={filterHumanNameInput}
+                  defaultValue={profile.fullName ?? ''}
+                />
               </label>
               <label>
                 Teléfono
@@ -1312,11 +1321,27 @@ export function ModulesApp() {
               <>
                 <label>
                   Nombres
-                  <input name="nombres" required minLength={2} />
+                  <input
+                    name="nombres"
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    pattern={HUMAN_NAME_PATTERN_SOURCE}
+                    title="Usa letras, espacios, tildes y ñ."
+                    onChange={filterHumanNameInput}
+                  />
                 </label>
                 <label>
                   Apellidos
-                  <input name="apellidos" required minLength={2} />
+                  <input
+                    name="apellidos"
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    pattern={HUMAN_NAME_PATTERN_SOURCE}
+                    title="Usa letras, espacios, tildes y ñ."
+                    onChange={filterHumanNameInput}
+                  />
                 </label>
                 <label>
                   Teléfono
@@ -1487,7 +1512,15 @@ export function ModulesApp() {
               <>
                 <label>
                   Nombre completo
-                  <input name="fullName" required minLength={2} />
+                  <input
+                    name="fullName"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    pattern={HUMAN_NAME_PATTERN_SOURCE}
+                    title="Usa letras, espacios, tildes y ñ."
+                    onChange={filterHumanNameInput}
+                  />
                 </label>
                 <label>
                   Correo electrónico

@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, FindOptionsWhere, Like, Repository } from 'typeorm';
+import { isHumanName, normalizeHumanName } from '../../../shared-kernel/human-name';
 import { ClienteEntity } from '../infrastructure/persistence/cliente.entity';
 import { CrearClienteDto } from '../interface/http/dto/crear-cliente.dto';
 import { ActualizarClienteDto } from '../interface/http/dto/actualizar-cliente.dto';
@@ -129,8 +130,18 @@ export class ClientesService implements OnModuleInit {
 
   private normalizar(input: CrearClienteDto | ActualizarClienteDto): Partial<ClienteEntity> {
     const datos: Partial<ClienteEntity> = {};
-    if (input.nombres !== undefined) datos.nombres = input.nombres.trim();
-    if (input.apellidos !== undefined) datos.apellidos = input.apellidos.trim();
+    if (input.nombres !== undefined) {
+      const nombres = normalizeHumanName(input.nombres);
+      if (!isHumanName(nombres, 2, 80))
+        throw new BadRequestException('Los nombres solo pueden contener letras y separadores.');
+      datos.nombres = nombres;
+    }
+    if (input.apellidos !== undefined) {
+      const apellidos = normalizeHumanName(input.apellidos);
+      if (!isHumanName(apellidos, 2, 100))
+        throw new BadRequestException('Los apellidos solo pueden contener letras y separadores.');
+      datos.apellidos = apellidos;
+    }
     if (input.tipoDocumento !== undefined) datos.tipoDocumento = input.tipoDocumento || null;
     if (input.numeroDocumento !== undefined)
       datos.numeroDocumento = input.numeroDocumento?.trim() || null;

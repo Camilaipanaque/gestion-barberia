@@ -1,19 +1,22 @@
 import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { HUMAN_NAME_PATTERN, normalizeHumanName } from '../../../../../shared-kernel/human-name';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 export class RegisterClientDto {
-  @Transform(trim)
+  @Transform(({ value }) => (typeof value === 'string' ? normalizeHumanName(value) : value))
   @IsString()
   @MinLength(2, { message: 'Los nombres deben tener al menos 2 caracteres.' })
   @MaxLength(80, { message: 'Los nombres no pueden superar los 80 caracteres.' })
+  @Matches(HUMAN_NAME_PATTERN, { message: 'Los nombres solo pueden contener letras y separadores.' })
   nombres!: string;
 
-  @Transform(trim)
+  @Transform(({ value }) => (typeof value === 'string' ? normalizeHumanName(value) : value))
   @IsString()
   @MinLength(2, { message: 'Los apellidos deben tener al menos 2 caracteres.' })
   @MaxLength(100, { message: 'Los apellidos no pueden superar los 100 caracteres.' })
+  @Matches(HUMAN_NAME_PATTERN, { message: 'Los apellidos solo pueden contener letras y separadores.' })
   apellidos!: string;
 
   @Transform(trim)

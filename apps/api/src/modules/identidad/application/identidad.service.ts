@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { DataSource, IsNull, Repository } from 'typeorm';
+import { isHumanName, normalizeHumanName } from '../../../shared-kernel/human-name';
 import { ClienteEntity } from '../../clientes/infrastructure/persistence/cliente.entity';
 import { TipoDocumento } from '../../clientes/domain/tipo-documento';
 import { UserRole } from '../domain/user-role';
@@ -117,6 +118,9 @@ export class IdentidadService implements OnModuleInit {
   }
 
   async createUser(input: CreateUserInput): Promise<PublicUser> {
+    const fullName = normalizeHumanName(input.fullName);
+    if (!isHumanName(fullName, 2, 120))
+      throw new BadRequestException('El nombre completo solo puede contener letras y separadores.');
     if (input.role === UserRole.CLIENT) {
       throw new BadRequestException('Las cuentas de cliente se crean desde el registro público.');
     }
@@ -131,7 +135,7 @@ export class IdentidadService implements OnModuleInit {
       throw new ConflictException('Ya existe una cuenta con ese correo.');
     const user = await this.users.save(
       this.users.create({
-        fullName: input.fullName.trim(),
+        fullName,
         email,
         phone: input.phone?.trim() || null,
         passwordHash: await this.passwords.hash(input.password),
@@ -144,8 +148,14 @@ export class IdentidadService implements OnModuleInit {
   }
 
   async registerClient(input: RegisterClientInput): Promise<PublicUser> {
+    const nombres = normalizeHumanName(input.nombres);
+    const apellidos = normalizeHumanName(input.apellidos);
+    if (!isHumanName(nombres, 2, 80))
+      throw new BadRequestException('Los nombres solo pueden contener letras y separadores.');
+    if (!isHumanName(apellidos, 2, 100))
+      throw new BadRequestException('Los apellidos solo pueden contener letras y separadores.');
     const email = input.email.trim().toLowerCase();
-    const fullName = `${input.nombres.trim()} ${input.apellidos.trim()}`;
+    const fullName = `${nombres} ${apellidos}`;
     if (fullName.length > 120)
       throw new BadRequestException('El nombre completo no puede superar los 120 caracteres.');
     if (typeof input.dni !== 'string' || !/^[0-9]{8}$/.test(input.dni.trim()))
@@ -178,8 +188,8 @@ export class IdentidadService implements OnModuleInit {
           throw new ConflictException(duplicateMessage);
         const client = await clients.save(
           clients.create({
-            nombres: input.nombres.trim(),
-            apellidos: input.apellidos.trim(),
+            nombres,
+            apellidos,
             email,
             telefono: input.telefono.trim(),
             tipoDocumento: TipoDocumento.DNI,
@@ -259,7 +269,14 @@ export class IdentidadService implements OnModuleInit {
   async updateProfile(userId: string, input: UpdateProfileInput): Promise<PublicUser> {
     const user = await this.users.findOne({ where: { id: userId, active: true } });
     if (!user) throw new NotFoundException('No se encontró el usuario.');
-    if (input.fullName !== undefined) user.fullName = input.fullName.trim();
+    if (input.fullName !== undefined) {
+      const fullName = normalizeHumanName(input.fullName);
+      if (!isHumanName(fullName, 2, 120))
+        throw new BadRequestException(
+          'El nombre completo solo puede contener letras y separadores.',
+        );
+      user.fullName = fullName;
+    }
     if (input.email !== undefined) {
       const email = input.email.trim().toLowerCase();
       const existing = await this.users.findOne({ where: { email } });

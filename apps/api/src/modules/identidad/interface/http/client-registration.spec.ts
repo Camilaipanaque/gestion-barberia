@@ -161,6 +161,30 @@ describe('Registro público e ingreso de clientes (sin base de datos)', () => {
     expect(storedUsers).toHaveLength(0);
   });
 
+  it('acepta nombres compuestos con tildes y ñ y normaliza los espacios', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/identidad/clientes/registro')
+      .send({ ...input, nombres: '  Ana   María ', apellidos: ' Peña Ñahui  ' })
+      .expect(201);
+
+    expect(response.body.fullName).toBe('Ana María Peña Ñahui');
+    expect(storedClients[0]).toMatchObject({ nombres: 'Ana María', apellidos: 'Peña Ñahui' });
+  });
+
+  it('rechaza números en nombres y apellidos antes de guardar', async () => {
+    await request(app.getHttpServer())
+      .post('/api/identidad/clientes/registro')
+      .send({ ...input, nombres: 'Ana2 María' })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post('/api/identidad/clientes/registro')
+      .send({ ...input, apellidos: 'Peña3 Ñahui' })
+      .expect(400);
+
+    expect(storedClients).toHaveLength(0);
+    expect(storedUsers).toHaveLength(0);
+  });
+
   it('rechaza un DNI duplicado aunque el correo sea diferente, sin devolver el documento', async () => {
     await request(app.getHttpServer())
       .post('/api/identidad/clientes/registro')
